@@ -1,11 +1,11 @@
 <?php
-// api.php - Domain üzerinde çalışacak, dosyaya kayıt yapmayan, doğrudan JSON dönen gizli API
-// Kullanım: https://domain.com/api.php?isim=Ali&tarih=03.06.2026
+// asi.php - cal_days_in_month() hatası giderildi.
+// Takvim (Calendar) eklentisi olmayan sunucularda (Render/VDS) çalışır.
+// Kullanım: https://domain.com/asi.php?isim=Ali&tarih=03.06.2026
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 
-// Parametreleri al
 $isim = $_REQUEST['isim'] ?? $_REQUEST['name'] ?? '';
 $tarih_str = $_REQUEST['tarih'] ?? $_REQUEST['dogum_tarihi'] ?? $_REQUEST['date'] ?? '';
 
@@ -15,7 +15,6 @@ if (empty($isim) || empty($tarih_str)) {
     exit;
 }
 
-// Tarih doğrulama
 $dogum_t = DateTime::createFromFormat('d.m.Y', $tarih_str);
 if (!$dogum_t) {
     http_response_code(400);
@@ -23,14 +22,20 @@ if (!$dogum_t) {
     exit;
 }
 
-// Tarih hesaplama fonksiyonları
+// cal_days_in_month() yerine yerel gün sayısı bulma fonksiyonu
+function ayin_gun_sayisi($ay, $yil) {
+    return (int)date('t', mktime(0, 0, 0, $ay, 1, $yil));
+}
+
 function ay_ekle($tarih, $ay_sayisi) {
     $yeni_ay = (int)$tarih->format('m') + $ay_sayisi;
     $yil_ek = intval(($yeni_ay - 1) / 12);
     $yeni_yil = (int)$tarih->format('Y') + $yil_ek;
     $yeni_ay = (($yeni_ay - 1) % 12) + 1;
-    $max_gun = cal_days_in_month(CAL_GREGORIAN, $yeni_ay, $yeni_yil);
+    
+    $max_gun = ayin_gun_sayisi($yeni_ay, $yeni_yil); // Yerel fonksiyon kullanıldı
     $yeni_gun = min((int)$tarih->format('d'), $max_gun);
+    
     $t = new DateTime();
     $t->setDate($yeni_yil, $yeni_ay, $yeni_gun);
     return $t;
@@ -39,14 +44,15 @@ function ay_ekle($tarih, $ay_sayisi) {
 function yil_ekle($tarih, $yil_sayisi) {
     $yeni_yil = (int)$tarih->format('Y') + $yil_sayisi;
     $ay = (int)$tarih->format('m');
-    $max_gun = cal_days_in_month(CAL_GREGORIAN, $ay, $yeni_yil);
+    
+    $max_gun = ayin_gun_sayisi($ay, $yeni_yil); // Yerel fonksiyon kullanıldı
     $yeni_gun = min((int)$tarih->format('d'), $max_gun);
+    
     $t = new DateTime();
     $t->setDate($yeni_yil, $ay, $yeni_gun);
     return $t;
 }
 
-// Aşı Takvimi Şablonu
 $takvim = [
     ["tip" => "ay", "deger" => 0, "baslik" => "Bebek Doğduğunda", "asi" => "Hepatit B Aşısı"],
     ["tip" => "ay", "deger" => 1, "baslik" => "1. Ay", "asi" => "Hepatit B Aşısı"],
@@ -86,10 +92,9 @@ foreach ($takvim as $t) {
     }
 }
 
-// Doğrudan JSON Çıktısı (Dosyaya kaydetme yok)
 echo json_encode([
     "status" => "success",
-    "Dev" => "@ittizar",
+    "developer" => "@ittizar",
     "isim" => $isim,
     "dogum_tarihi" => $tarih_str,
     "takvim" => $sonuclar
