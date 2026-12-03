@@ -1,20 +1,14 @@
 <?php
-// tc_gsm_sorgu_json.php
-// TC'den GSM veya GSM'den TC Sorgulama (adres.json dosyasından okuyarak)
-// Kullanım: Tarayıcıdan veya API isteği ile çalışır.
+// adres.php (Düzeltilmiş Sürüm)
+// TC'den veya GSM'den Sorgulama (adres.json dosyasından okuyarak)
 
 header('Content-Type: application/json; charset=utf-8');
 
-// ==========================================
-// AYARLAR
-// ==========================================
-$json_dosyasi = __DIR__ . "/adres.json"; // JSON dosyasının tam yolu
+// JSON dosyasının yolu (Aynı dizinde olduğunu varsayıyoruz)
+$json_dosyasi = __DIR__ . "/adres.json"; 
 
-// ==========================================
-// DOSYA KONTROLÜ VE OKUMA
-// ==========================================
 if (!file_exists($json_dosyasi)) {
-    echo json_encode(["status" => "error", "message" => "adres.json dosyası bulunamadı. Lütfen dosyanın aynı dizinde olduğundan emin olun."], JSON_UNESCAPED_UNICODE);
+    echo json_encode(["status" => "error", "message" => "adres.json dosyası bulunamadı."], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -22,24 +16,20 @@ $json_icerik = file_get_contents($json_dosyasi);
 $veri_listesi = json_decode($json_icerik, true);
 
 if (json_last_error() !== JSON_ERROR_NONE || !is_array($veri_listesi)) {
-    echo json_encode(["status" => "error", "message" => "adres.json dosyası geçerli bir JSON formatında değil."], JSON_UNESCAPED_UNICODE);
+    echo json_encode(["status" => "error", "message" => "adres.json dosyası geçerli bir JSON değil."], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-// ==========================================
-// İSTEK İŞLEME
-// ==========================================
-$method = $_SERVER['REQUEST_METHOD'];
-$input_data = json_decode(file_get_contents('php://input'), true);
+// Parametreleri al
+$tc = $_GET['tc'] ?? null;
+$gsm = $_GET['gsm'] ?? null;
 
-$tc = $_GET['tc'] ?? $_POST['tc'] ?? $input_data['tc'] ?? null;
-$gsm = $_GET['gsm'] ?? $_POST['gsm'] ?? $input_data['gsm'] ?? null;
-
+// --- TC SORGULAMA ---
 if (!empty($tc)) {
-    // TC'den Arama
     $tc = trim($tc);
     $sonuclar = array_filter($veri_listesi, function($kayit) use ($tc) {
-        return isset($kayit['tc']) && trim($kayit['tc']) == $tc;
+        // DÜZELTME: JSON'daki anahtar ismi 'TC' (Büyük harf)
+        return isset($kayit['TC']) && trim((string)$kayit['TC']) === $tc;
     });
 
     if (count($sonuclar) > 0) {
@@ -49,15 +39,14 @@ if (!empty($tc)) {
     }
     exit;
 } 
+// --- GSM SORGULAMA ---
 elseif (!empty($gsm)) {
-    // GSM'den Arama
-    // Numarayı temizle (sadece rakamları tut)
     $gsm_temiz = preg_replace('/[^0-9]/', '', $gsm);
     
     $sonuclar = array_filter($veri_listesi, function($kayit) use ($gsm_temiz) {
-        if (isset($kayit['gsm'])) {
-            $kayit_gsm_temiz = preg_replace('/[^0-9]/', '', $kayit['gsm']);
-            // Son 10 hanesini karşılaştır (Başındaki 0 veya 90 farkını tolere etmek için)
+        // DÜZELTME: JSON'daki anahtar ismi 'Telefon' (Büyük harf)
+        if (isset($kayit['Telefon'])) {
+            $kayit_gsm_temiz = preg_replace('/[^0-9]/', '', $kayit['Telefon']);
             return substr($kayit_gsm_temiz, -10) === substr($gsm_temiz, -10);
         }
         return false;
@@ -71,14 +60,7 @@ elseif (!empty($gsm)) {
     exit;
 } 
 else {
-    echo json_encode([
-        "status" => "error", 
-        "message" => "Lütfen geçerli bir parametre gönderin.",
-        "usage" => [
-            "TC ile sorgu" => "?tc=11111111110",
-            "GSM ile sorgu" => "?gsm=5551234567"
-        ]
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    echo json_encode(["status" => "error", "message" => "Lütfen ?tc=... veya ?gsm=... parametresi girin."], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     exit;
 }
 ?>
