@@ -1,25 +1,22 @@
 <?php
-// username_checker.php
-// Gelişmiş Kullanıcı Adı Kontrol ve Profil Bilgisi Çekme Aracı
-// Not: Sitelerin HTML yapıları sürekli değiştiği için başlık (Title) çekimi her zaman %100 doğru olmayabilir.
+// usercheck.php
+// Gelişmiş Kullanıcı Adı Kontrol ve Detaylı Profil Çekme Aracı
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Kontrol edilecek platformlar
+// Kontrol edilecek platformlar ve URL şablonları
 $platforms = [
-    "GitHub" => "https://github.com/{}",
+    "GitHub"    => "https://github.com/{}",
     "Instagram" => "https://www.instagram.com/{}/",
-    "Reddit" => "https://www.reddit.com/user/{}/",
     "Pinterest" => "https://www.pinterest.com/{}/",
-    "TikTok" => "https://www.tiktok.com/@{}",
-    "YouTube" => "https://www.youtube.com/@{}",
-    "Twitch" => "https://www.twitch.tv/{}",
+    "TikTok"    => "https://www.tiktok.com/@{}",
+    "YouTube"   => "https://www.youtube.com/@{}",
+    "Twitch"    => "https://www.twitch.tv/{}",
     "Twitter/X" => "https://x.com/{}",
-    "Steam" => "https://steamcommunity.com/id/{}",
-    "Medium" => "https://medium.com/@{}",
+    "Steam"     => "https://steamcommunity.com/id/{}",
 ];
 
-// Kullanıcı adı parametresi alındı mı?
+// GET parametresi kontrolü
 if (!isset($_GET['username']) || empty(trim($_GET['username']))) {
     echo json_encode(["status" => "error", "message" => "Lütfen 'username' parametresi girin. Örnek: ?username=rte"], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     exit;
@@ -28,13 +25,13 @@ if (!isset($_GET['username']) || empty(trim($_GET['username']))) {
 $username = trim($_GET['username']);
 $sonuclar = [];
 
-// cURL oturumunu başlat
+// cURL başlat
 $ch = curl_init();
 
 foreach ($platforms as $platform_name => $url_template) {
     $url = str_replace('{}', $username, $url_template);
     
-    // cURL ayarları
+    // cURL Ayarları
     curl_setopt($ch, CURLOPT_URL, $url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
@@ -49,50 +46,75 @@ foreach ($platforms as $platform_name => $url_template) {
     $html = curl_exec($ch);
     $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     
-    // Profil var mı yok mu kontrolü (Basit mantık: 200 dönerse vardır, 404 dönerse yoktur)
     $bulundu = false;
     $baslik = "";
+    $bio = "";
+    $ekstra = "";
     
-    if ($http_code == 200) {
+    // 200 OK veya diğer başarılı kodlar
+    if ($http_code == 200 && !empty($html)) {
         $bulundu = true;
         
-        // Sayfa başlığını (Title) çek
-        if (!empty($html)) {
-            if (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $matches)) {
-                $baslik = trim($matches[1]);
-                // Fazla boşlukları ve yeni satırları temizle
-                $baslik = preg_replace('/\s+/', ' ', $baslik);
+        // 1. Sayfa Başlığını (Title) Regex ile Çek
+        if (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $matches)) {
+            $baslik = trim(preg_replace('/\s+/', ' ', $matches[1]));
+        }
+
+        // 2. Açıklama Etiketini (Description / Bio) Çek
+        if (preg_match('/<meta[^>]*name=["\']description["\'][^>]*content=["\'](.*?)["\']/is', $html, $matches)) {
+            $bio = trim(html_entity_decode(strip_tags($matches[1])));
+        } elseif (preg_match('/<meta[^>]*property=["\']og:description["\'][^>]*content=["\'](.*?)["\']/is', $html, $matches)) {
+            $bio = trim(html_entity_decode(strip_tags($matches[1])));
+        }
+
+        // 3. Platforma Özel Ekstra Bilgi Çekimi
+        if ($platform_name == "GitHub") {
+            // Repo sayısı veya takipçi bilgisi çekilebilir (Basit regex)
+            if (preg_match('/(\d+)\s*repositories/i', $html, $m)) $ekstra = "Repo: " . $m[1];
+        } 
+        elseif ($platform_name == "Steam") {
+            // Steam özel durum: Olmayan profil kontrolü
+            if (strpos($html, "The specified profile could not be found.") !== false) {
+                $bulundu = false;
+            } else {
+                // Steam için başlıktan sonraki ismi (Zch2121 gibi) ayıkla
+                $baslik = str_replace("Steam Topluluğu :: ", "Steam: ", $baslik);
             }
         }
-        
-        // Instagram özel kontrol (Instagram botlara 200 döner ama sayfada hata yazar)
-        if ($platform_name == "Instagram" && strpos($html, "Sorry, this page isn't available.") !== false) {
-            $bulundu = false;
+        elseif ($platform_name == "Instagram") {
+            if (strpos($html, "Sorry, this page isn't available.") !== false) {
+                $bulundu = false;
+            }
         }
-        
-        // Steam özel kontrol
-        if ($platform_name == "Steam" && strpos($html, "The specified profile could not be found.") !== false) {
-            $bulundu = false;
-        }
-        
     }
     
     if ($bulundu) {
-        $sonuclar[] = [
+        // Sonuçları JSON formatına uygun ve okunaklı ekle
+        $profil_data = [
             "platform" => $platform_name,
-            "url" => $url,
-            "baslik" => $baslik ? $baslik : "Başlık alınamadı"
+            "profil_adi" => $baslik,
+            "url" => $url
         ];
+        
+        // Eğer biyografi veya ekstra bilgi bulunduysa ekle
+        if (!empty($bio) && strlen($bio) > 3) {
+            $profil_data["biyografi"] = substr($bio, 0, 200); // Çok uzunsa kes
+        }
+        if (!empty($ekstra)) {
+            $profil_data["ekstra"] = $ekstra;
+        }
+
+        $sonuclar[] = $profil_data;
     }
 }
 
 curl_close($ch);
 
-// Sonuçları JSON olarak döndür
+// Sonuçları daha okunaklı bir JSON yapısıyla döndür
 echo json_encode([
     "status" => "success",
-    "kullanici_adi" => $username,
-    "hesap_sayisi" => count($sonuclar),
+    "sorgulanan_kullanici_adi" => $username,
+    "bulunan_hesap_sayisi" => count($sonuclar),
     "data" => $sonuclar
 ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 ?>
