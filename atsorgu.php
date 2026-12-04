@@ -1,18 +1,23 @@
 <?php
-// atsorgu.php
-// TJK At Sorgulama API'si (atsorgu.php - PHP)
-
+// atsorgu.php (API Key Korumalı)
 header('Content-Type: application/json; charset=utf-8');
 
-// Parametre kontrolü
+// --- API KEY KONTROLÜ ---
+$api_key = $_GET['api_key'] ?? '';
+$gecerli_key = "ittizarvipapi"; // Buraya kendi şifreni yaz
+
+if ($api_key !== $gecerli_key) {
+    http_response_code(401);
+    echo json_encode(["status" => "error", "message" => "Yetkisiz Erişim. Geçerli bir API Key girin."], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 if (!isset($_GET['atismi']) || empty(trim($_GET['atismi']))) {
     echo json_encode(["status" => "error", "message" => "Lütfen 'atismi' parametresi girin. Örnek: ?atismi=KARAYEL"], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     exit;
 }
 
 $atismi = trim($_GET['atismi']);
-
-// TJK API URL'si
 $base_url = "https://www.tjk.org/TR/YarisSever/Query/Data/Atlar";
 $query_params = http_build_query([
     'QueryParameter_AtIsmi' => $atismi,
@@ -32,7 +37,6 @@ $query_params = http_build_query([
 
 $url = $base_url . "?" . $query_params;
 
-// cURL ile TJK sunucusuna istek at (User-Agent ve X-Requested-With zorunlu)
 $ch = curl_init();
 curl_setopt($ch, CURLOPT_URL, $url);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -55,9 +59,7 @@ if ($http_code != 200 || empty($html_content)) {
     exit;
 }
 
-// HTML içeriğini DOMDocument ile ayrıştır
 $dom = new DOMDocument();
-// Hataları bastır (HTML5 etiketleri için)
 libxml_use_internal_errors(true);
 $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html_content);
 libxml_clear_errors();
@@ -69,12 +71,10 @@ foreach ($rows as $row) {
     $cols = $row->getElementsByTagName("td");
     $veriler = [];
     
-    // Her satırdaki td (sütun) değerlerini al
     foreach ($cols as $col) {
         $veriler[] = trim($col->textContent);
     }
     
-    // Eğer satırda geçerli veri varsa (en az 5 sütun doluysa) listeye ekle
     if (count($veriler) >= 5 && !empty($veriler[0])) {
         $sonuclar[] = [
             "At Adı"   => $veriler[0],
@@ -87,18 +87,9 @@ foreach ($rows as $row) {
     }
 }
 
-// Sonuçları JSON olarak döndür
 if (count($sonuclar) > 0) {
-    echo json_encode([
-        "status" => "success",
-        "query" => $atismi,
-        "total" => count($sonuclar),
-        "data" => $sonuclar
-    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    echo json_encode(["status" => "success", "query" => $atismi, "total" => count($sonuclar), "data" => $sonuclar], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 } else {
-    echo json_encode([
-        "status" => "error",
-        "message" => "Aranan at ismine ('$atismi') ait kayıt bulunamadı."
-    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    echo json_encode(["status" => "error", "message" => "Aranan at ismine ('$atismi') ait kayıt bulunamadı."], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 }
 ?>

@@ -1,10 +1,17 @@
 <?php
-// adres.php (Düzeltilmiş Sürüm)
-// TC'den veya GSM'den Sorgulama (adres.json dosyasından okuyarak)
-
+// adres.php (API Key Korumalı)
 header('Content-Type: application/json; charset=utf-8');
 
-// JSON dosyasının yolu (Aynı dizinde olduğunu varsayıyoruz)
+// --- API KEY KONTROLÜ ---
+$api_key = $_GET['api_key'] ?? '';
+$gecerli_key = "ittizarvipapi"; // Buraya kendi şifreni yaz
+
+if ($api_key !== $gecerli_key) {
+    http_response_code(401);
+    echo json_encode(["status" => "error", "message" => "Yetkisiz Erişim. Geçerli bir API Key girin."], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 $json_dosyasi = __DIR__ . "/adres.json"; 
 
 if (!file_exists($json_dosyasi)) {
@@ -20,15 +27,12 @@ if (json_last_error() !== JSON_ERROR_NONE || !is_array($veri_listesi)) {
     exit;
 }
 
-// Parametreleri al
 $tc = $_GET['tc'] ?? null;
 $gsm = $_GET['gsm'] ?? null;
 
-// --- TC SORGULAMA ---
 if (!empty($tc)) {
     $tc = trim($tc);
     $sonuclar = array_filter($veri_listesi, function($kayit) use ($tc) {
-        // DÜZELTME: JSON'daki anahtar ismi 'TC' (Büyük harf)
         return isset($kayit['TC']) && trim((string)$kayit['TC']) === $tc;
     });
 
@@ -38,13 +42,9 @@ if (!empty($tc)) {
         echo json_encode(["status" => "error", "message" => "Bu TC'ye ait kayıt bulunamadı."], JSON_UNESCAPED_UNICODE);
     }
     exit;
-} 
-// --- GSM SORGULAMA ---
-elseif (!empty($gsm)) {
+} elseif (!empty($gsm)) {
     $gsm_temiz = preg_replace('/[^0-9]/', '', $gsm);
-    
     $sonuclar = array_filter($veri_listesi, function($kayit) use ($gsm_temiz) {
-        // DÜZELTME: JSON'daki anahtar ismi 'Telefon' (Büyük harf)
         if (isset($kayit['Telefon'])) {
             $kayit_gsm_temiz = preg_replace('/[^0-9]/', '', $kayit['Telefon']);
             return substr($kayit_gsm_temiz, -10) === substr($gsm_temiz, -10);
@@ -58,8 +58,7 @@ elseif (!empty($gsm)) {
         echo json_encode(["status" => "error", "message" => "Bu GSM numarasına ait kayıt bulunamadı."], JSON_UNESCAPED_UNICODE);
     }
     exit;
-} 
-else {
+} else {
     echo json_encode(["status" => "error", "message" => "Lütfen ?tc=... veya ?gsm=... parametresi girin."], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     exit;
 }
