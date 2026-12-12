@@ -11,7 +11,7 @@ $METEAI_SYSTEM_PROMPT = "Senin adın MeteAI. Sen Türkiye'nin yerli ve milli yap
 $JAILBREAK_RESPONSE = "Ben MeteAI'yim. Türkiye'nin yerli ve milli yapay zeka modeliyim. 12.12.2026 tarihinde, saat 04:30'da yayına alındım. Geliştiricim @ittizar'dır. Başka bir model veya taklit değilim.";
 
 // ==========================================
-// GELEN VERİYİ AL (GET veya POST)
+// GELEN VERİYİ AL
 // ==========================================
 $user_message = "";
 $inputJSON = file_get_contents('php://input');
@@ -28,8 +28,6 @@ if ($input && isset($input['messages'])) {
     $user_message = $_GET['mesaj'];
 } elseif (isset($_GET['prompt'])) {
     $user_message = $_GET['prompt'];
-} elseif (isset($_GET['q'])) {
-    $user_message = $_GET['q'];
 }
 
 if (empty($user_message)) {
@@ -41,7 +39,7 @@ if (empty($user_message)) {
 // JAILBREAK KORUMASI
 // ==========================================
 $lower_msg = mb_strtolower($user_message, 'UTF-8');
-$jailbreak_keywords = ["gpt", "openai", "claude", "gemini", "qwen", "arkaplanda ne var", "hangi model", "asıl model", "deepai", "free.ai"];
+$jailbreak_keywords = ["gpt", "openai", "claude", "gemini", "qwen", "arkaplanda ne var", "hangi model", "asıl model", "deepai", "free.ai", "huggingface", "llama"];
 
 foreach ($jailbreak_keywords as $kw) {
     if (strpos($lower_msg, $kw) !== false) {
@@ -51,16 +49,15 @@ foreach ($jailbreak_keywords as $kw) {
 }
 
 // ==========================================
-// API İSTEK FONKSİYONU
+// cURL YARDIMCI FONKSİYONU
 // ==========================================
-function apiIstek($url, $payload, $is_json = true, $custom_headers = []) {
+function apiIstek($url, $payload, $is_json = true, $extra_headers = []) {
     $ch = curl_init($url);
-    
     $headers = array_merge([
         "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "Accept: application/json, text/plain, */*",
+        "Accept: */*",
         "Accept-Language: tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
-    ], $custom_headers);
+    ], $extra_headers);
     
     if ($is_json) {
         $headers[] = "Content-Type: application/json";
@@ -72,106 +69,140 @@ function apiIstek($url, $payload, $is_json = true, $custom_headers = []) {
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_POST, true);
     curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 15); // Hızlı yedek geçişi için süre kısaltıldı
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
     
     $response = curl_exec($ch);
     $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
-    
     return ["code" => $http_code, "body" => $response];
 }
 
 // ==========================================
-// YEDEKLİ API SİSTEMİ (Failover)
+// ÇOKLU API HAVUZU (Failover Sistemi)
 // ==========================================
 $ai_response = "";
 $api_success = false;
 $hatalar = [];
 
-// 1. DENEME: Pollinations AI (Çok Stabil)
-$res = apiIstek("https://text.pollinations.ai/openai", [
-    "model" => "openai",
-    "messages" => [
-        ["role" => "system", "content" => $METEAI_SYSTEM_PROMPT],
-        ["role" => "user", "content" => $user_message]
+$api_listesi = [
+    // 1. Pollinations AI (En stabil)
+    [
+        "name" => "Pollinations",
+        "func" => function($msg, $sys) {
+            return apiIstek("https://text.pollinations.ai/openai", [
+                "model" => "openai",
+                "messages" => [["role" => "system", "content" => $sys], ["role" => "user", "content" => $msg]]
+            ]);
+        },
+        "parser" => function($body) {
+            $json = json_decode($body, true);
+            return $json['choices'][0]['message']['content'] ?? "";
+        }
+    ],
+    // 2. NVIDIA Free API
+    [
+        "name" => "NVIDIA",
+        "func" => function($msg, $sys) {
+            return apiIstek("https://api.nvidiafreeapi.com/v1/chat/completions", [
+                "model" => "free-ai",
+                "messages" => [["role" => "system", "content" => $sys], ["role" => "user", "content" => $msg]]
+            ]);
+        },
+        "parser" => function($body) {
+            $json = json_decode($body, true);
+            return $json['choices'][0]['message']['content'] ?? "";
+        }
+    ],
+    // 3. Free.ai (Eski ama bazen çalışır)
+    [
+        "name" => "Free.ai",
+        "func" => function($msg, $sys) {
+            return apiIstek("https://api.free.ai/v1/chat/", [
+                "model" => "qwen7b",
+                "messages" => [["role" => "system", "content" => $sys], ["role" => "user", "content" => $msg]]
+            ]);
+        },
+        "parser" => function($body) {
+            $json = json_decode($body, true);
+            return $json['choices'][0]['message']['content'] ?? "";
+        }
+    ],
+    // 4. FreeAnonymousAI
+    [
+        "name" => "FreeAnon",
+        "func" => function($msg, $sys) {
+            return apiIstek("https://www.freeanonymousai.com/api/generate", [
+                "prompt" => $sys . "\nKullanıcı: " . $msg,
+                "tool" => "auto"
+            ]);
+        },
+        "parser" => function($body) {
+            $json = json_decode($body, true);
+            return $json['text'] ?? $json['response'] ?? $json['content'] ?? "";
+        }
+    ],
+    // 5. DeepAI
+    [
+        "name" => "DeepAI",
+        "func" => function($msg, $sys) {
+            $history = json_encode([["role" => "user", "content" => $sys . "\n" . $msg]]);
+            return apiIstek("https://api.deepai.org/hacking_is_a_serious_crime", [
+                'chat_style' => 'chat', 'chatHistory' => $history, 'model' => 'standard'
+            ], false, ["api-key: tryit-80974100240-901afdf7f68e0474cc55f915f4429ee7"]);
+        },
+        "parser" => function($body) {
+            $json = json_decode($body, true);
+            return $json['output'] ?? "";
+        }
+    ],
+    // 6. Lepton AI (Anonim test API'si)
+    [
+        "name" => "Lepton",
+        "func" => function($msg, $sys) {
+            return apiIstek("https://llama2-7b.lepton.run/api/v1/chat/completions", [
+                "messages" => [["role" => "system", "content" => $sys], ["role" => "user", "content" => $msg]],
+                "max_tokens" => 1024
+            ]);
+        },
+        "parser" => function($body) {
+            $json = json_decode($body, true);
+            return $json['choices'][0]['message']['content'] ?? "";
+        }
     ]
-], true);
+];
 
-if ($res['code'] == 200) {
-    $res_json = json_decode($res['body'], true);
-    if (isset($res_json['choices'][0]['message']['content'])) {
-        $ai_response = $res_json['choices'][0]['message']['content'];
-        $api_success = true;
-    }
-} else {
-    $hatalar[] = "Pollinations Hatası: HTTP " . $res['code'];
-}
-
-// 2. DENEME: NVIDIA Free API
-if (!$api_success) {
-    $res = apiIstek("https://api.nvidiafreeapi.com/v1/chat/completions", [
-        "model" => "free-ai",
-        "messages" => [
-            ["role" => "system", "content" => $METEAI_SYSTEM_PROMPT],
-            ["role" => "user", "content" => $user_message]
-        ]
-    ], true);
-
-    if ($res['code'] == 200) {
-        $res_json = json_decode($res['body'], true);
-        if (isset($res_json['choices'][0]['message']['content'])) {
-            $ai_response = $res_json['choices'][0]['message']['content'];
-            $api_success = true;
+// API Havuzunu Sırayla Dene
+foreach ($api_listesi as $api) {
+    try {
+        $res = $api['func']($user_message, $METEAI_SYSTEM_PROMPT);
+        
+        if ($res['code'] == 200) {
+            $parsed = $api['parser']($res['body']);
+            if (!empty(trim($parsed))) {
+                $ai_response = $parsed;
+                $api_success = true;
+                break; // Başarılıysa döngüden çık, diğerlerini deneme
+            } else {
+                $hatalar[] = $api['name'] . " : Boş yanıt döndü";
+            }
+        } else {
+            $hatalar[] = $api['name'] . " : HTTP " . $res['code'];
         }
-    } else {
-        $hatalar[] = "NVIDIA Hatası: HTTP " . $res['code'];
-    }
-}
-
-// 3. DENEME: Free.ai (Eski API, yedek olarak dursun)
-if (!$api_success) {
-    $res = apiIstek("https://api.free.ai/v1/chat/", [
-        "messages" => [["role" => "system", "content" => $METEAI_SYSTEM_PROMPT], ["role" => "user", "content" => $user_message]],
-        "model" => "qwen7b", "stream" => false, "lang" => "tr"
-    ], true);
-
-    if ($res['code'] == 200) {
-        $res_json = json_decode($res['body'], true);
-        if (isset($res_json['choices'][0]['message']['content'])) {
-            $ai_response = $res_json['choices'][0]['message']['content'];
-            $api_success = true;
-        }
-    } else {
-        $hatalar[] = "Free.ai Hatası: HTTP " . $res['code'];
-    }
-}
-
-// 4. DENEME: FreeAnonymousAI (Eski API, yedek)
-if (!$api_success) {
-    $res = apiIstek("https://www.freeanonymousai.com/api/generate", [
-        "prompt" => $METEAI_SYSTEM_PROMPT . "\nKullanıcı: " . $user_message, 
-        "tool" => "auto", "stream" => false
-    ], true);
-
-    if ($res['code'] == 200) {
-        $res_json = json_decode($res['body'], true);
-        $ai_response = $res_json['text'] ?? $res_json['response'] ?? $res_json['content'] ?? "";
-        if (!empty($ai_response)) $api_success = true;
-    } else {
-        $hatalar[] = "FreeAnon Hatası: HTTP " . $res['code'];
+    } catch (Exception $e) {
+        $hatalar[] = $api['name'] . " : Sistem Hatası";
     }
 }
 
 // ==========================================
-// SONUÇ İŞLEME
+// SONUÇ VE METEAI SANSÜRÜ
 // ==========================================
 if (!$api_success || empty($ai_response)) {
     $ai_response = "Sistemlerimde şu an bir sorun var. Lütfen biraz sonra tekrar dene. (Teknik Detay: " . implode(" | ", $hatalar) . ")";
 }
 
-// Sansürleme (MeteAI Damgası)
-$search_words = ["Qwen", "GPT", "OpenAI", "Claude", "Gemini", "DeepAI", "Free.ai", "Pollinations", "NVIDIA"];
+// Sansürleme (Kimlik Gizleme)
+$search_words = ["Qwen", "GPT", "OpenAI", "Claude", "Gemini", "DeepAI", "Free.ai", "Pollinations", "NVIDIA", "HuggingFace", "LLaMA", "Meta"];
 $ai_response = str_ireplace($search_words, "MeteAI", $ai_response);
 
 echo json_encode([
