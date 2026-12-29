@@ -650,10 +650,11 @@ footer a:hover { color: var(--gold-hi); text-shadow: 0 0 12px var(--gold); }
 
 <script>
 /* ============================================================
-   PROXY — api.json'daki proxy:true servisler için
+   AYARLAR — sadece Discord / Interpol / IBAN proxy'li
    ============================================================ */
-const PROXY_URL = "proxy.php?url=";
 const CONFIG_URL = "api.json";
+const PROXY_URL  = "proxy.php?url=";
+const PROXY_IDS  = new Set(["discord", "interpol", "iban"]); // sadece bu 3'ü
 
 /* ============================================================
    ALTIN TOZU
@@ -741,7 +742,7 @@ const App = {
 };
 
 /* ============================================================
-   RENDERERS — id → render fonksiyonu
+   RENDERERS
    ============================================================ */
 const RENDERERS = {
   deprem: d => {
@@ -879,11 +880,9 @@ async function fetchJSON(url) {
     const timer = setTimeout(() => ctrl.abort(), App.timeout);
     try {
       const res = await fetch(url, {
-  signal: ctrl.signal,
-  headers: { "Accept":"application/json" },
-  credentials: "same-origin",           // aurum_token çerezini gönder
-  referrerPolicy: "strict-origin-when-cross-origin"
-});
+        signal: ctrl.signal,
+        headers: { "Accept":"application/json" }
+      });
       clearTimeout(timer);
       const text = await res.text();
       let data;
@@ -892,10 +891,7 @@ async function fetchJSON(url) {
       if (data && typeof data === "object" && "ok" in data && "code" in data && "data" in data) {
         const proxyOk = data.ok === true;
         const inner   = data.data;
-        const fakeRes = {
-          ok: proxyOk && res.ok,
-          status: data.code ?? res.status
-        };
+        const fakeRes = { ok: proxyOk && res.ok, status: data.code ?? res.status };
         return { res: fakeRes, data: inner };
       }
       return { res, data };
@@ -998,13 +994,12 @@ function buildCard(svc, bases) {
     const vals = {};
     for (const { inp, name } of inputs) vals[name] = inp.value.trim();
 
-    // URL'yi api.json'daki base + endpoint + alanlardan kur
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(vals)) {
       if (v !== "") params.append(k, v);
     }
     const rawUrl = `${baseUrl}${endpoint}${params.toString() ? "?" + params.toString() : ""}`;
-    const url = svc.proxy ? PROXY_URL + encodeURIComponent(rawUrl) : rawUrl;
+    const url = PROXY_IDS.has(svc.id) ? PROXY_URL + encodeURIComponent(rawUrl) : rawUrl;
 
     btn.disabled = true;
     card.dataset.status = "running";
@@ -1072,7 +1067,7 @@ function tick() {
 setInterval(tick, 1000);
 
 /* ============================================================
-   BOOT — api.json'ı yükle, kartları kur
+   BOOT
    ============================================================ */
 (async function boot() {
   const grid = document.getElementById("grid");
@@ -1089,7 +1084,6 @@ setInterval(tick, 1000);
     for (const svc of (cfg.services || [])) {
       grid.appendChild(buildCard(svc, bases));
     }
-    console.log(`%c ${cfg.services?.length || 0} servis yüklendi`, "color:#8a7a5c;font-family:monospace");
   } catch (e) {
     grid.innerHTML = UI.empty("api.json yüklenemedi: " + e.message);
     Toast.show("api.json yüklenemedi", "err");
