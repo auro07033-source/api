@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="night">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -30,6 +30,27 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* ============================================================
+   GÜNDÜZ MODU — açık krem/şampanya zemin, altın vurgular
+   ============================================================ */
+html[data-theme="day"] {
+  --bg-void:    #f6f1e4;
+  --bg-deep:    #efe8d6;
+  --bg-panel:   rgba(255, 252, 244, 0.94);
+  --bg-card:    rgba(255, 250, 238, 0.92);
+  --border-dim: rgba(154, 118, 21, 0.22);
+  --border-gold:rgba(201, 162, 39, 0.55);
+  --text-main:  #3a2f1c;
+  --text-dim:   #7a6a48;
+  --text-mute:  #a89870;
+  --gold-hi:    #b8860b;
+  --gold-light: #c9a227;
+  --gold:       #9a7615;
+  --gold-mid:   #7a5c10;
+  --gold-deep:  #5c4508;
+  --gold-glow:  rgba(154, 118, 21, 0.25);
+}
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; }
 body {
@@ -41,6 +62,7 @@ body {
   overflow-x: hidden;
   padding: 24px;
   position: relative;
+  transition: background .35s ease, color .35s ease;
 }
 
 body::before {
@@ -53,6 +75,14 @@ body::before {
     radial-gradient(800px 500px at 95% 5%, rgba(154, 118, 21, 0.10), transparent 70%),
     radial-gradient(700px 400px at 50% 110%, rgba(201, 162, 39, 0.08), transparent 70%),
     linear-gradient(180deg, #0c0a10, #07060a);
+  transition: opacity .35s ease;
+}
+html[data-theme="day"] body::before {
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(201, 162, 39, 0.15), transparent 70%),
+    radial-gradient(800px 500px at 95% 5%, rgba(230, 193, 90, 0.18), transparent 70%),
+    radial-gradient(700px 400px at 50% 110%, rgba(154, 118, 21, 0.10), transparent 70%),
+    linear-gradient(180deg, #fbf7ec, #f2ead6);
 }
 body::after {
   content: "";
@@ -65,6 +95,9 @@ body::after {
     linear-gradient(90deg, rgba(201, 162, 39, 0.08) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: radial-gradient(ellipse at 50% 0%, #000 25%, transparent 75%);
+}
+html[data-theme="day"] body::after {
+  opacity: 0.35;
 }
 
 #gold-dust {
@@ -116,6 +149,12 @@ body::after {
   clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
   box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(230, 193, 90, 0.1) inset;
   overflow: hidden;
+  transition: background .35s ease, border-color .35s ease;
+}
+html[data-theme="day"] .hud-header {
+  background:
+    linear-gradient(180deg, rgba(255, 252, 244, 0.95), rgba(246, 241, 228, 0.85));
+  box-shadow: 0 12px 40px -12px rgba(154, 118, 21, 0.25), 0 0 0 1px rgba(154, 118, 21, 0.15) inset;
 }
 .hud-header::before {
   content: "";
@@ -205,10 +244,18 @@ body::after {
   transition: all 0.2s;
   letter-spacing: 0.5px;
 }
+html[data-theme="day"] .hud-input {
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--text-main);
+}
 .hud-input:focus {
   border-color: var(--gold);
   box-shadow: 0 0 16px rgba(230, 193, 90, 0.3);
   background: rgba(0, 0, 0, 0.8);
+}
+html[data-theme="day"] .hud-input:focus {
+  background: #fffdf7;
+  box-shadow: 0 0 16px rgba(154, 118, 21, 0.25);
 }
 .hud-input::placeholder { color: var(--text-mute); }
 
@@ -236,6 +283,36 @@ body::after {
 }
 .hud-chip .dot.dead { background: var(--err); box-shadow: 0 0 8px var(--err); }
 
+/* Tema butonu */
+.theme-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border-gold);
+  background: rgba(230, 193, 90, 0.08);
+  color: var(--gold-light);
+  cursor: pointer;
+  font-size: 1.15rem;
+  display: grid;
+  place-items: center;
+  transition: all .25s ease;
+  flex-shrink: 0;
+}
+.theme-btn:hover {
+  background: var(--gold);
+  color: #1a1408;
+  box-shadow: 0 0 18px var(--gold-glow);
+  transform: rotate(15deg);
+}
+html[data-theme="day"] .theme-btn {
+  background: rgba(154, 118, 21, 0.1);
+  color: var(--gold-deep);
+}
+html[data-theme="day"] .theme-btn:hover {
+  background: var(--gold-deep);
+  color: #fff4c2;
+}
+
 .grid {
   display: grid;
   gap: 20px;
@@ -257,10 +334,15 @@ body::after {
   gap: 14px;
   backdrop-filter: blur(12px);
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-  transition: all 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: all 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), background .35s ease;
   animation: cardIn 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   overflow: hidden;
   box-shadow: 0 12px 36px -12px rgba(0, 0, 0, 0.8);
+}
+html[data-theme="day"] .card {
+  background:
+    linear-gradient(180deg, rgba(255, 252, 244, 0.9), rgba(246, 241, 228, 0.85));
+  box-shadow: 0 12px 36px -12px rgba(154, 118, 21, 0.15);
 }
 .card::before {
   content: "";
@@ -291,6 +373,12 @@ body::after {
     0 20px 60px -12px rgba(0, 0, 0, 0.9),
     0 0 0 1px rgba(230, 193, 90, 0.15) inset,
     0 0 40px -8px rgba(230, 193, 90, 0.25);
+}
+html[data-theme="day"] .card:hover {
+  box-shadow:
+    0 20px 60px -12px rgba(154, 118, 21, 0.25),
+    0 0 0 1px rgba(154, 118, 21, 0.18) inset,
+    0 0 40px -8px rgba(154, 118, 21, 0.2);
 }
 .card:hover::after {
   border-color: rgba(230, 193, 90, 0.25);
@@ -342,6 +430,9 @@ body::after {
   color: transparent;
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
 }
+html[data-theme="day"] .card-title {
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.4));
+}
 .card-desc {
   font-size: 0.72rem;
   color: var(--text-dim);
@@ -367,6 +458,13 @@ body::after {
   color: var(--gold-hi);
   background: rgba(230, 193, 90, 0.1);
 }
+html[data-theme="day"] .badge {
+  background: rgba(154, 118, 21, 0.08);
+}
+html[data-theme="day"] .badge.warn {
+  color: var(--gold-deep);
+  background: rgba(154, 118, 21, 0.15);
+}
 
 .fields { display: grid; gap: 10px; }
 .field { display: flex; flex-direction: column; gap: 4px; }
@@ -389,10 +487,18 @@ body::after {
   transition: all 0.2s;
   letter-spacing: 0.4px;
 }
+html[data-theme="day"] .field input {
+  background: #fffdf7;
+  color: var(--text-main);
+}
 .field input:focus {
   border-color: var(--gold);
   box-shadow: 0 0 14px rgba(230, 193, 90, 0.25);
   background: rgba(0, 0, 0, 0.8);
+}
+html[data-theme="day"] .field input:focus {
+  background: #fffdf7;
+  box-shadow: 0 0 14px rgba(154, 118, 21, 0.2);
 }
 .field input::placeholder { color: var(--text-mute); }
 
@@ -414,6 +520,10 @@ body::after {
   position: relative;
   overflow: hidden;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+html[data-theme="day"] .btn {
+  color: var(--gold-deep);
+  text-shadow: none;
 }
 .btn::before {
   content: "";
@@ -482,6 +592,10 @@ body::after {
   color: #c8b892;
   position: relative;
 }
+html[data-theme="day"] .result {
+  background: #fffdf7;
+  color: #3a2f1c;
+}
 .result::-webkit-scrollbar { width: 5px; height: 5px; }
 .result::-webkit-scrollbar-thumb { background: var(--border-gold); border-radius: 3px; }
 .result table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
@@ -489,6 +603,10 @@ body::after {
   padding: 6px 8px;
   border-bottom: 1px solid rgba(230, 193, 90, 0.08);
   text-align: left;
+}
+html[data-theme="day"] .result th,
+html[data-theme="day"] .result td {
+  border-bottom-color: rgba(154, 118, 21, 0.12);
 }
 .result th {
   color: var(--gold);
@@ -498,6 +616,7 @@ body::after {
   font-family: var(--font-display);
 }
 .result tr:hover td { background: rgba(230, 193, 90, 0.04); }
+html[data-theme="day"] .result tr:hover td { background: rgba(154, 118, 21, 0.06); }
 
 .mag { display: inline-block; padding: 1px 7px; border-radius: 2px; font-weight: 700; font-size: 0.65rem; }
 .mag.low { background: rgba(125, 216, 125, 0.15); color: var(--ok); }
@@ -560,6 +679,10 @@ pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 0.68r
   letter-spacing: 0.4px;
   border-radius: 3px;
 }
+html[data-theme="day"] .history-item {
+  background: rgba(255, 252, 244, 0.7);
+  border-color: rgba(154, 118, 21, 0.12);
+}
 .history-item:hover {
   border-color: var(--border-gold);
   background: rgba(230, 193, 90, 0.05);
@@ -591,6 +714,10 @@ pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 0.68r
   max-width: 320px;
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
+html[data-theme="day"] .toast {
+  background: #fffdf7;
+  color: var(--text-main);
+}
 .toast.err { border-color: var(--err); color: var(--err); }
 .toast.ok { border-color: var(--ok); color: var(--ok); }
 @keyframes toastIn {
@@ -609,6 +736,9 @@ footer {
   border-top: 1px solid rgba(230, 193, 90, 0.12);
   letter-spacing: 2px;
   text-transform: uppercase;
+}
+html[data-theme="day"] footer {
+  border-top-color: rgba(154, 118, 21, 0.2);
 }
 footer a { color: var(--gold); text-decoration: none; transition: all 0.2s; }
 footer a:hover { color: var(--gold-hi); text-shadow: 0 0 12px var(--gold); }
@@ -635,6 +765,7 @@ footer a:hover { color: var(--gold-hi); text-shadow: 0 0 12px var(--gold); }
   <div class="hud-tools">
     <input class="hud-input" id="search" placeholder="ara...">
     <span class="hud-chip"><span class="dot" id="netDot"></span><span id="netText">çevrimiçi</span></span>
+    <button class="theme-btn" id="themeBtn" title="Tema değiştir" aria-label="Gece/Gündüz modu">🌙</button>
   </div>
 </header>
 
@@ -654,7 +785,30 @@ footer a:hover { color: var(--gold-hi); text-shadow: 0 0 12px var(--gold); }
    ============================================================ */
 const CONFIG_URL = "api.json";
 const PROXY_URL  = "proxy.php?url=";
-const PROXY_IDS  = new Set(["discord", "interpol", "iban"]); // sadece bu 3'ü
+const PROXY_IDS  = new Set(["discord", "interpol", "iban"]);
+
+/* ============================================================
+   TEMA — gece / gündüz
+   ============================================================ */
+const Theme = {
+  key: "aurum_theme",
+  init() {
+    const saved = localStorage.getItem(this.key) || "night";
+    this.apply(saved);
+  },
+  apply(t) {
+    document.documentElement.dataset.theme = t;
+    localStorage.setItem(this.key, t);
+    const btn = document.getElementById("themeBtn");
+    if (btn) btn.textContent = t === "night" ? "🌙" : "☀️";
+  },
+  toggle() {
+    const cur = document.documentElement.dataset.theme || "night";
+    this.apply(cur === "night" ? "day" : "night");
+    Toast.show(cur === "night" ? "gündüz modu" : "gece modu", "ok");
+  }
+};
+document.getElementById("themeBtn").addEventListener("click", () => Theme.toggle());
 
 /* ============================================================
    ALTIN TOZU
@@ -1070,7 +1224,7 @@ setInterval(tick, 1000);
    BOOT
    ============================================================ */
 (async function boot() {
-  const grid = document.getElementById("grid");
+  Theme.init();
   History.render();
   updateNet();
   tick();
