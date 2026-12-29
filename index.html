@@ -1,346 +1,625 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="gold">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>İttizar Servis Paneli</title>
+<meta name="color-scheme" content="dark">
+<title>İttizar // Gold Hack Panel</title>
 <style>
+  /* ============================================================
+     DESIGN TOKENS
+     ============================================================ */
   :root {
-    --bg:#0b1020; --bg2:#0f172a; --card:#111a2e; --card2:#16223b;
-    --border:#22304d; --text:#e6edf7; --muted:#8ea0bd;
-    --accent:#38bdf8; --accent2:#818cf8;
-    --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
-    --radius:14px;
+    --gold-1:#f7d774;
+    --gold-2:#e0b040;
+    --gold-3:#b8860b;
+    --gold-glow:#f7d77455;
+    --bg-0:#07080b;
+    --bg-1:#0d0f14;
+    --bg-2:#12151c;
+    --bg-3:#1a1e28;
+    --line:#2a2f3d;
+    --line-2:#3a4152;
+    --txt:#e8e2d0;
+    --txt-dim:#8a8570;
+    --ok:#4ade80;
+    --warn:#fbbf24;
+    --err:#f87171;
+    --radius:16px;
+    --radius-sm:10px;
+    --shadow:0 20px 60px -20px #000;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
   }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg:#f4f7fb; --bg2:#eef3fa; --card:#ffffff; --card2:#f7fafd;
-      --border:#dbe3ef; --text:#0f172a; --muted:#5b6b85;
-    }
+
+  [data-theme="obsidian"] {
+    --gold-1:#a5b4fc;
+    --gold-2:#818cf8;
+    --gold-3:#4f46e5;
+    --gold-glow:#818cf855;
+    --bg-0:#05060a;
+    --bg-1:#0a0c12;
+    --bg-2:#101320;
+    --bg-3:#181c2e;
+    --line:#232a42;
+    --line-2:#333c5c;
   }
-  * { box-sizing:border-box; }
-  html,body { height:100%; }
+
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
   body {
-    margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,sans-serif;
-    background:
-      radial-gradient(1200px 600px at 10% -10%, #38bdf822, transparent 60%),
-      radial-gradient(900px 500px at 110% 10%, #818cf822, transparent 60%),
-      var(--bg);
-    color:var(--text); min-height:100%; padding:22px;
+    margin:0;
+    font-family:var(--font-sans);
+    background:var(--bg-0);
+    color:var(--txt);
+    min-height:100vh;
+    overflow-x:hidden;
+    padding:24px;
+    position:relative;
   }
-  header {
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    margin-bottom:18px; flex-wrap:wrap;
+
+  /* Arka plan: grid + glow */
+  body::before {
+    content:"";
+    position:fixed; inset:0; z-index:-2;
+    background:
+      radial-gradient(800px 400px at 15% -10%, var(--gold-glow), transparent 70%),
+      radial-gradient(700px 400px at 95% 5%, var(--gold-glow), transparent 70%),
+      linear-gradient(180deg, var(--bg-1), var(--bg-0));
+  }
+  body::after {
+    content:"";
+    position:fixed; inset:0; z-index:-1; opacity:.25;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+  }
+
+  /* ============================================================
+     HEADER
+     ============================================================ */
+  .topbar {
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    padding:14px 18px; margin-bottom:22px;
+    background:linear-gradient(180deg, #ffffff08, #ffffff03);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    backdrop-filter:blur(10px);
+    position:sticky; top:12px; z-index:50;
   }
   .brand { display:flex; align-items:center; gap:12px; }
-  .logo {
-    width:42px; height:42px; border-radius:12px;
-    background:linear-gradient(135deg, var(--accent), var(--accent2));
-    display:grid; place-items:center; font-weight:800; color:#06121f;
-    box-shadow:0 8px 24px #38bdf844;
+  .brand-logo {
+    width:44px; height:44px; border-radius:12px;
+    display:grid; place-items:center;
+    font-family:var(--font-mono); font-weight:800; font-size:1.15rem;
+    color:#1a1400;
+    background:linear-gradient(135deg, var(--gold-1), var(--gold-2) 55%, var(--gold-3));
+    box-shadow:0 0 0 1px #ffffff20 inset, 0 10px 30px -6px var(--gold-glow);
+    position:relative;
   }
-  h1 { font-size:1.25rem; margin:0; letter-spacing:.2px; }
-  .sub { color:var(--muted); font-size:.85rem; margin-top:2px; }
-  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .brand-logo::after {
+    content:""; position:absolute; inset:-2px; border-radius:14px;
+    border:1px solid var(--gold-1); opacity:.35;
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { transform:scale(1); opacity:.35; }
+    50% { transform:scale(1.08); opacity:0; }
+  }
+  .brand-title { font-size:1.02rem; font-weight:700; letter-spacing:.3px; }
+  .brand-title span { color:var(--gold-2); }
+  .brand-sub { font-family:var(--font-mono); font-size:.72rem; color:var(--txt-dim); margin-top:2px; }
+
+  .toolbar { margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .search {
-    background:var(--card); border:1px solid var(--border); border-radius:10px;
-    padding:9px 12px; color:var(--text); min-width:200px; font-size:.9rem;
+    background:var(--bg-2); border:1px solid var(--line);
+    border-radius:var(--radius-sm); padding:9px 12px 9px 34px;
+    color:var(--txt); font-size:.86rem; width:210px; outline:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%238a8570' viewBox='0 0 24 24'><path d='M10 2a8 8 0 105.293 14.293l4.707 4.707 1.414-1.414-4.707-4.707A8 8 0 0010 2zm0 2a6 6 0 110 12 6 6 0 010-12z'/></svg>");
+    background-repeat:no-repeat; background-position:11px center;
+    transition:border-color .15s, box-shadow .15s;
   }
-  .pill {
-    display:inline-flex; align-items:center; gap:6px; font-size:.75rem;
-    padding:6px 10px; border-radius:999px; background:var(--card);
-    border:1px solid var(--border); color:var(--muted);
-  }
-  .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
-  .dot.online { background:var(--ok); box-shadow:0 0 0 4px #22c55e33; }
-  .dot.offline { background:var(--err); }
+  .search:focus { border-color:var(--gold-2); box-shadow:0 0 0 3px var(--gold-glow); }
 
-  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); }
+  .chip {
+    display:inline-flex; align-items:center; gap:7px;
+    padding:7px 11px; border-radius:999px;
+    font-family:var(--font-mono); font-size:.72rem;
+    background:var(--bg-2); border:1px solid var(--line); color:var(--txt-dim);
+  }
+  .chip .dot { width:7px; height:7px; border-radius:50%; background:var(--txt-dim); }
+  .chip .dot.live { background:var(--ok); box-shadow:0 0 0 4px #4ade8033; animation:blink 1.6s infinite; }
+  .chip .dot.dead { background:var(--err); }
+  @keyframes blink { 50% { opacity:.4; } }
+
+  .icon-btn {
+    width:38px; height:38px; border-radius:var(--radius-sm);
+    background:var(--bg-2); border:1px solid var(--line);
+    color:var(--txt); cursor:pointer; display:grid; place-items:center;
+    transition:border-color .15s, transform .1s;
+  }
+  .icon-btn:hover { border-color:var(--gold-2); }
+  .icon-btn:active { transform:scale(.94); }
+
+  /* ============================================================
+     GRID
+     ============================================================ */
+  .grid {
+    display:grid; gap:18px;
+    grid-template-columns:repeat(auto-fill, minmax(380px, 1fr));
+    max-width:1600px; margin:0 auto;
+  }
+
   .card {
-    background:linear-gradient(180deg, var(--card), var(--card2));
-    border:1px solid var(--border); border-radius:var(--radius);
-    padding:16px; display:flex; flex-direction:column; gap:12px;
-    box-shadow:0 10px 30px #00000022;
-    transition:transform .15s ease, border-color .15s ease;
+    position:relative;
+    background:linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px;
+    display:flex; flex-direction:column; gap:14px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    transition:transform .18s ease, border-color .18s ease;
+    animation:cardIn .35s cubic-bezier(.2,.7,.2,1) both;
   }
-  .card:hover { transform:translateY(-2px); border-color:#38bdf855; }
-  .card-head { display:flex; align-items:center; gap:10px; }
+  @keyframes cardIn {
+    from { opacity:0; transform:translateY(10px) scale(.98); }
+    to   { opacity:1; transform:none; }
+  }
+  .card::before {
+    content:"";
+    position:absolute; inset:0;
+    background:linear-gradient(120deg, transparent 30%, #ffffff0a 50%, transparent 70%);
+    transform:translateX(-100%);
+    transition:transform .8s ease;
+    pointer-events:none;
+  }
+  .card:hover { border-color:var(--gold-2); transform:translateY(-2px); }
+  .card:hover::before { transform:translateX(100%); }
+  .card[data-status="running"] { border-color:var(--gold-2); box-shadow:0 0 0 1px var(--gold-glow), var(--shadow); }
+  .card[data-status="ok"] { border-color:#4ade8055; }
+  .card[data-status="err"] { border-color:#f8717155; }
+
+  .card-head { display:flex; align-items:flex-start; gap:12px; }
   .card-icon {
-    width:36px; height:36px; border-radius:10px; display:grid; place-items:center;
-    background:#38bdf81a; border:1px solid #38bdf833; font-size:1.05rem;
+    width:42px; height:42px; border-radius:12px;
+    display:grid; place-items:center; font-size:1.15rem;
+    background:linear-gradient(135deg, #ffffff0d, #ffffff03);
+    border:1px solid var(--line);
   }
-  .card-title { font-weight:700; font-size:.98rem; }
-  .card-desc { font-size:.78rem; color:var(--muted); margin-top:2px; }
+  .card-title { font-weight:700; font-size:1rem; letter-spacing:.2px; }
+  .card-desc { font-size:.77rem; color:var(--txt-dim); margin-top:3px; line-height:1.4; }
   .badge {
-    margin-left:auto; font-size:.68rem; padding:3px 8px; border-radius:999px;
-    background:#0ea5e922; color:var(--accent); border:1px solid #0ea5e955; white-space:nowrap;
+    margin-left:auto; padding:4px 9px; border-radius:999px;
+    font-family:var(--font-mono); font-size:.66rem; letter-spacing:.3px;
+    border:1px solid var(--line); color:var(--txt-dim);
+    background:var(--bg-3); white-space:nowrap;
   }
-  .badge.warn { background:#f59e0b22; color:var(--warn); border-color:#f59e0b55; }
-  .badge.free { background:#22c55e22; color:var(--ok); border-color:#22c55e55; }
+  .badge.free { color:var(--ok); border-color:#4ade8055; }
+  .badge.warn { color:var(--warn); border-color:#fbbf2455; }
 
+  .fields { display:grid; gap:10px; }
   .field { display:flex; flex-direction:column; gap:5px; }
-  .field label { font-size:.74rem; color:var(--muted); }
-  .field input {
-    background:#0a1426; border:1px solid var(--border); border-radius:10px;
-    padding:9px 11px; color:var(--text); font-size:.9rem; outline:none;
-    transition:border-color .15s ease, box-shadow .15s ease;
+  .field label {
+    font-family:var(--font-mono); font-size:.7rem;
+    color:var(--txt-dim); text-transform:uppercase; letter-spacing:.6px;
   }
-  .field input:focus { border-color:#38bdf8aa; box-shadow:0 0 0 3px #38bdf822; }
+  .field input {
+    background:var(--bg-0); border:1px solid var(--line);
+    border-radius:var(--radius-sm); padding:10px 12px;
+    color:var(--txt); font-size:.88rem; font-family:var(--font-mono);
+    outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  .field input:focus { border-color:var(--gold-2); box-shadow:0 0 0 3px var(--gold-glow); }
+  .field input::placeholder { color:#5a5646; }
 
-  .actions { display:flex; gap:8px; align-items:center; }
+  .actions { display:flex; gap:8px; }
   .btn {
-    border:0; cursor:pointer; border-radius:10px; padding:9px 14px;
-    font-weight:700; font-size:.86rem; color:#06121f;
-    background:linear-gradient(135deg, var(--accent), var(--accent2));
-    box-shadow:0 6px 18px #38bdf833; transition:filter .15s ease, transform .05s ease;
+    flex:1; border:0; cursor:pointer;
+    padding:11px 14px; border-radius:var(--radius-sm);
+    font-weight:700; font-size:.85rem; font-family:var(--font-sans);
+    color:#1a1400; letter-spacing:.2px;
+    background:linear-gradient(135deg, var(--gold-1), var(--gold-2) 60%, var(--gold-3));
+    box-shadow:0 8px 24px -8px var(--gold-glow);
+    transition:filter .15s, transform .08s;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
   }
   .btn:hover { filter:brightness(1.08); }
-  .btn:active { transform:scale(.98); }
+  .btn:active { transform:translateY(1px) scale(.99); }
+  .btn:disabled { opacity:.55; cursor:not-allowed; filter:grayscale(.3); }
   .btn.ghost {
-    background:transparent; color:var(--muted); border:1px solid var(--border);
-    box-shadow:none; font-weight:600;
+    flex:0 0 auto; background:transparent; color:var(--txt-dim);
+    border:1px solid var(--line); box-shadow:none; font-weight:600;
   }
-  .btn:disabled { opacity:.6; cursor:not-allowed; }
+  .btn.ghost:hover { border-color:var(--gold-2); color:var(--txt); }
 
-  .status { font-size:.74rem; color:var(--muted); min-height:16px; display:flex; gap:6px; align-items:center; }
+  .status {
+    font-family:var(--font-mono); font-size:.72rem;
+    color:var(--txt-dim); min-height:18px;
+    display:flex; align-items:center; gap:7px;
+  }
   .status.ok { color:var(--ok); }
   .status.err { color:var(--err); }
   .spinner {
     width:12px; height:12px; border-radius:50%;
-    border:2px solid #38bdf855; border-top-color:var(--accent);
-    animation:spin .7s linear infinite; display:inline-block;
+    border:2px solid var(--gold-glow); border-top-color:var(--gold-1);
+    animation:spin .7s linear infinite;
   }
   @keyframes spin { to { transform:rotate(360deg); } }
 
   .result {
-    background:#081120; border:1px solid var(--border); border-radius:12px;
-    padding:12px; font-size:.82rem; overflow:auto; max-height:340px;
+    background:var(--bg-0); border:1px solid var(--line);
+    border-radius:var(--radius-sm); padding:12px;
+    font-size:.8rem; overflow:auto; max-height:360px;
+    font-family:var(--font-mono);
   }
-  .result table { width:100%; border-collapse:collapse; font-size:.78rem; }
-  .result th, .result td { padding:6px 8px; border-bottom:1px solid #1e2b45; text-align:left; }
-  .result th { color:var(--muted); font-weight:600; position:sticky; top:0; background:#081120; }
-  .result tr:hover td { background:#0e1a30; }
-  .mag { display:inline-block; padding:1px 7px; border-radius:999px; font-weight:700; font-size:.72rem; }
-  .mag.low { background:#22c55e22; color:var(--ok); }
-  .mag.mid { background:#f59e0b22; color:var(--warn); }
-  .mag.high { background:#ef444422; color:var(--err); }
-  .kv { display:grid; grid-template-columns:120px 1fr; gap:4px 10px; font-size:.8rem; }
-  .kv .k { color:var(--muted); }
-  pre { margin:0; white-space:pre-wrap; word-break:break-word; font-size:.76rem; }
-  .empty { color:var(--muted); font-size:.8rem; text-align:center; padding:14px; }
-  .history { margin-top:22px; }
-  .history h3 { font-size:.9rem; margin:0 0 8px; color:var(--muted); font-weight:600; }
+  .result::-webkit-scrollbar { width:8px; height:8px; }
+  .result::-webkit-scrollbar-thumb { background:var(--line-2); border-radius:4px; }
+
+  .result table { width:100%; border-collapse:collapse; font-size:.76rem; }
+  .result th, .result td { padding:7px 9px; border-bottom:1px solid var(--line); text-align:left; }
+  .result th { color:var(--gold-2); font-weight:600; position:sticky; top:0; background:var(--bg-0); font-size:.7rem; text-transform:uppercase; letter-spacing:.5px; }
+  .result tr:hover td { background:#ffffff06; }
+
+  .mag { display:inline-block; padding:1px 8px; border-radius:999px; font-weight:700; font-size:.7rem; }
+  .mag.low { background:#4ade8022; color:var(--ok); }
+  .mag.mid { background:#fbbf2422; color:var(--warn); }
+  .mag.high { background:#f8717122; color:var(--err); }
+
+  .kv { display:grid; grid-template-columns:110px 1fr; gap:6px 12px; font-size:.8rem; }
+  .kv .k { color:var(--txt-dim); font-family:var(--font-mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.4px; padding-top:1px; }
+  .kv a { color:var(--gold-2); }
+
+  .empty { color:var(--txt-dim); font-size:.8rem; text-align:center; padding:16px; font-family:var(--font-mono); }
+  pre { margin:0; white-space:pre-wrap; word-break:break-word; font-size:.74rem; }
+
+  /* Skeleton */
+  .skeleton { display:grid; gap:8px; }
+  .skeleton div {
+    height:14px; border-radius:6px;
+    background:linear-gradient(90deg, var(--bg-2) 0%, var(--bg-3) 50%, var(--bg-2) 100%);
+    background-size:200% 100%;
+    animation:shimmer 1.2s infinite linear;
+  }
+  @keyframes shimmer { to { background-position:-200% 0; } }
+
+  /* ============================================================
+     HISTORY
+     ============================================================ */
+  .section-title {
+    max-width:1600px; margin:30px auto 12px;
+    font-family:var(--font-mono); font-size:.78rem;
+    color:var(--txt-dim); text-transform:uppercase; letter-spacing:1.5px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-title::after {
+    content:""; flex:1; height:1px;
+    background:linear-gradient(90deg, var(--line), transparent);
+  }
+  .history { max-width:1600px; margin:0 auto; display:grid; gap:8px; }
   .history-item {
-    display:flex; gap:8px; align-items:center; font-size:.78rem;
-    padding:8px 10px; background:var(--card); border:1px solid var(--border);
-    border-radius:10px; margin-bottom:6px; cursor:pointer;
+    display:flex; gap:10px; align-items:center;
+    padding:10px 14px; background:var(--bg-2);
+    border:1px solid var(--line); border-radius:var(--radius-sm);
+    font-family:var(--font-mono); font-size:.75rem;
+    cursor:pointer; transition:border-color .15s;
+    animation:cardIn .25s both;
   }
-  .history-item:hover { border-color:#38bdf855; }
-  .history-item .time { color:var(--muted); margin-left:auto; white-space:nowrap; }
-  footer { margin-top:26px; color:var(--muted); font-size:.75rem; text-align:center; }
-  @media (max-width:520px) {
-    body { padding:14px; }
+  .history-item:hover { border-color:var(--gold-2); }
+  .history-item .title { color:var(--txt); font-weight:600; }
+  .history-item .code { color:var(--txt-dim); }
+  .history-item .time { margin-left:auto; color:var(--txt-dim); }
+
+  /* ============================================================
+     TOAST
+     ============================================================ */
+  .toast-wrap {
+    position:fixed; bottom:22px; right:22px; z-index:999;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .toast {
+    background:var(--bg-2); border:1px solid var(--gold-2);
+    color:var(--txt); padding:11px 16px; border-radius:var(--radius-sm);
+    font-size:.82rem; font-family:var(--font-mono);
+    box-shadow:0 12px 30px -8px #000;
+    animation:toastIn .25s cubic-bezier(.2,.7,.2,1);
+    max-width:320px;
+  }
+  .toast.err { border-color:var(--err); }
+  .toast.ok { border-color:var(--ok); }
+  @keyframes toastIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+
+  footer {
+    max-width:1600px; margin:40px auto 0;
+    text-align:center; font-family:var(--font-mono);
+    font-size:.72rem; color:var(--txt-dim);
+    padding-top:20px; border-top:1px solid var(--line);
+  }
+
+  @media (max-width:600px) {
+    body { padding:12px; }
     .grid { grid-template-columns:1fr; }
-    .search { min-width:140px; }
+    .topbar { position:static; }
+    .search { width:140px; }
   }
 </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="logo">İ</div>
-      <div>
-        <h1>İttizar Servis Paneli</h1>
-        <div class="sub">Canlı API sorgulama • <span id="clock"></span></div>
-      </div>
-    </div>
-    <div class="toolbar">
-      <input class="search" id="search" placeholder="Servis ara...">
-      <span class="pill"><span class="dot" id="netDot"></span><span id="netText">Çevrimiçi</span></span>
-    </div>
-  </header>
 
-  <div class="grid" id="grid"></div>
-
-  <div class="history">
-    <h3>Son Sorgular</h3>
-    <div id="history"></div>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">İ</div>
+    <div>
+      <div class="brand-title">İttizar<span>//</span>Gold Hack</div>
+      <div class="brand-sub" id="clock">--:--:--</div>
+    </div>
   </div>
+  <div class="toolbar">
+    <input class="search" id="search" placeholder="servis ara..." aria-label="Servis ara">
+    <span class="chip" title="Bağlantı durumu">
+      <span class="dot" id="netDot"></span>
+      <span id="netText">online</span>
+    </span>
+    <button class="icon-btn" id="themeBtn" title="Tema değiştir" aria-label="Tema değiştir">◐</button>
+  </div>
+</header>
 
-  <footer>Geliştirici: @ittizar • Kişisel veri sorgulayan servislerde KVKK/GDPR riskine dikkat.</footer>
+<main class="grid" id="grid" aria-live="polite"></main>
+
+<div class="section-title">son sorgular</div>
+<div class="history" id="history"></div>
+
+<footer>
+  geliştirici · @ittizar &nbsp;|&nbsp; kişisel veri sorgulayan servislerde KVKK/GDPR riskine dikkat
+</footer>
+
+<div class="toast-wrap" id="toasts"></div>
 
 <script>
-const BASE = "https://ittizarservice.onrender.com";
-const FX   = "https://forexservisi.onrender.com";
+/* ============================================================
+   APP STATE
+   ============================================================ */
+const App = {
+  base: "https://ittizarservice.onrender.com",
+  fx:   "https://forexservisi.onrender.com",
+  theme: localStorage.getItem("ittizar_theme") || "gold",
+  historyKey: "ittizar_history_v2",
+  timeout: 45000,
+  retries: 2,
+};
 
-/* ---------------- Servis tanımları ---------------- */
+/* ============================================================
+   SERVICE REGISTRY
+   Her servis: id, title, icon, badge, desc, fields, build, render
+   ============================================================ */
 const SERVICES = [
   {
-    id:"deprem", title:"Deprem", icon:"🌍", badge:"key'siz",
-    desc:"Son 50 deprem kaydı (AFAD/Kandilli benzeri).",
+    id:"deprem", title:"Deprem", icon:"🌍", badge:"key'siz", badgeType:"free",
+    desc:"Son deprem kayıtları · AFAD/Kandilli benzeri",
     fields:[
-      {name:"limit", label:"Limit", placeholder:"50", default:"50", type:"number"},
-      {name:"min_mag", label:"Min. büyüklük", placeholder:"örn 2.0", default:""}
+      { name:"limit", label:"limit", placeholder:"50", default:"50", type:"number", min:1, max:500 },
+      { name:"min_mag", label:"min_mag", placeholder:"2.0", default:"" }
     ],
-    build:v=>`${BASE}/deprem.php?limit=${v.limit||50}${v.min_mag?`&min_mag=${encodeURIComponent(v.min_mag)}`:""}`,
-    render:d=>{
-      if(!d.depremler?.length) return `<div class="empty">Kayıt yok</div>`;
-      const rows = d.depremler.map(x=>{
+    build: v => `${App.base}/deprem.php?limit=${v.limit||50}${v.min_mag ? `&min_mag=${encodeURIComponent(v.min_mag)}` : ""}`,
+    render: d => {
+      if (!d.depremler?.length) return UI.empty("kayıt yok");
+      const rows = d.depremler.map(x => {
         const m = x.ml ?? x.md ?? x.mw ?? 0;
-        const cls = m>=4?"high":m>=2.5?"mid":"low";
+        const cls = m >= 4 ? "high" : m >= 2.5 ? "mid" : "low";
         return `<tr>
           <td>${x.tarih} ${x.saat}</td>
           <td><span class="mag ${cls}">${m.toFixed(1)}</span></td>
-          <td>${x.yer}</td>
+          <td>${UI.esc(x.yer)}</td>
           <td>${x.derinlik} km</td>
         </tr>`;
       }).join("");
-      return `<table><thead><tr><th>Tarih</th><th>Büyüklük</th><th>Yer</th><th>Derinlik</th></tr></thead>
-              <tbody>${rows}</tbody></table>`;
+      return `<table><thead><tr><th>tarih</th><th>mag</th><th>yer</th><th>derinlik</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
   },
   {
-    id:"hava", title:"Hava Durumu", icon:"🌤", badge:"key'siz",
-    desc:"wttr + open-meteo birleşik anlık hava.",
-    fields:[{name:"sehir", label:"Şehir", placeholder:"istanbul", default:"istanbul"}],
-    build:v=>`${BASE}/hava.php?sehir=${encodeURIComponent(v.sehir)}`,
-    render:d=>{
-      const w = d.wttr||{}, o = d.openmeteo||{}, g = d.gunes||{};
-      return `<div class="kv">
-        <div class="k">Şehir</div><div>${d.sehir||"-"} (${d.koordinat?.lat}, ${d.koordinat?.lon})</div>
-        <div class="k">Sıcaklık</div><div>${w.sicaklik||"-"} (hissedilen ${w.hissedilen||"-"})</div>
-        <div class="k">Durum</div><div>${w.durum||"-"}</div>
-        <div class="k">Nem</div><div>${w.nem||"-"}</div>
-        <div class="k">Rüzgar</div><div>${w.ruzgar||"-"}</div>
-        <div class="k">Basınç</div><div>${w.basinc||"-"}</div>
-        <div class="k">Bugün</div><div>${o.bugun_min||"-"} / ${o.bugun_max||"-"}</div>
-        <div class="k">Yağış</div><div>${o.yagis_mm||"-"}</div>
-        <div class="k">Gün doğumu</div><div>${g.gun_dogumu||"-"}</div>
-        <div class="k">Gün batımı</div><div>${g.gun_batimi||"-"}</div>
-      </div>`;
+    id:"hava", title:"Hava Durumu", icon:"🌤", badge:"key'siz", badgeType:"free",
+    desc:"wttr + open-meteo birleşik anlık hava",
+    fields:[{ name:"sehir", label:"şehir", placeholder:"istanbul", default:"istanbul" }],
+    build: v => `${App.base}/hava.php?sehir=${encodeURIComponent(v.sehir)}`,
+    render: d => {
+      const w = d.wttr || {}, o = d.openmeteo || {}, g = d.gunes || {};
+      return UI.kv([
+        ["şehir", `${UI.esc(d.sehir||"-")} · ${d.koordinat?.lat}, ${d.koordinat?.lon}`],
+        ["sıcaklık", `${w.sicaklik||"-"} · hissedilen ${w.hissedilen||"-"}`],
+        ["durum", w.durum||"-"],
+        ["nem", w.nem||"-"],
+        ["rüzgar", w.ruzgar||"-"],
+        ["basınç", w.basinc||"-"],
+        ["bugün", `${o.bugun_min||"-"} / ${o.bugun_max||"-"}`],
+        ["yağış", o.yagis_mm||"-"],
+        ["gün doğumu", g.gun_dogumu||"-"],
+        ["gün batımı", g.gun_batimi||"-"],
+      ]);
     }
   },
   {
-    id:"gpt", title:"GPT", icon:"🧠", badge:"key'siz",
-    desc:"Basit sohbet. Parametre: q",
-    fields:[{name:"q", label:"Mesaj", placeholder:"Merhaba", default:"Merhaba"}],
-    build:v=>`${BASE}/gpt.php?q=${encodeURIComponent(v.q)}`,
-    render:d=>{
-      if(d.response) return `<div class="kv"><div class="k">Yanıt</div><div>${d.response}</div></div>`;
-      return `<pre>${JSON.stringify(d,null,2)}</pre>`;
-    }
+    id:"gpt", title:"GPT", icon:"🧠", badge:"key'siz", badgeType:"free",
+    desc:"basit sohbet · parametre: q",
+    fields:[{ name:"q", label:"mesaj", placeholder:"Merhaba", default:"Merhaba" }],
+    build: v => `${App.base}/gpt.php?q=${encodeURIComponent(v.q)}`,
+    render: d => d.response
+      ? UI.kv([["yanıt", UI.esc(d.response)]])
+      : UI.json(d)
   },
   {
-    id:"asi", title:"Aşı Takvimi", icon:"💉", badge:"key'siz",
-    desc:"Doğum tarihine göre çocuk aşı takvimi.",
+    id:"asi", title:"Aşı Takvimi", icon:"💉", badge:"key'siz", badgeType:"free",
+    desc:"doğum tarihine göre çocuk aşı takvimi",
     fields:[
-      {name:"isim", label:"İsim", placeholder:"Ali", default:"Ali"},
-      {name:"tarih", label:"Doğum tarihi", placeholder:"gg.aa.yyyy", default:"03.06.2026"}
+      { name:"isim", label:"isim", placeholder:"Ali", default:"Ali" },
+      { name:"tarih", label:"doğum tarihi", placeholder:"gg.aa.yyyy", default:"03.06.2026" }
     ],
-    build:v=>`${BASE}/asi.php?isim=${encodeURIComponent(v.isim)}&tarih=${encodeURIComponent(v.tarih)}`,
-    render:d=>{
-      if(!d.takvim?.length) return `<pre>${JSON.stringify(d,null,2)}</pre>`;
-      const rows = d.takvim.map(x=>`<tr>
-        <td>${x.zamanlama}</td><td>${x.tarih}</td><td>${x.asi_turu}</td>
-      </tr>`).join("");
-      return `<div class="kv"><div class="k">İsim</div><div>${d.isim}</div>
-        <div class="k">Doğum</div><div>${d.dogum_tarihi}</div></div>
-        <table style="margin-top:8px"><thead><tr><th>Zamanlama</th><th>Tarih</th><th>Aşı</th></tr></thead>
-        <tbody>${rows}</tbody></table>`;
+    build: v => `${App.base}/asi.php?isim=${encodeURIComponent(v.isim)}&tarih=${encodeURIComponent(v.tarih)}`,
+    render: d => {
+      if (!d.takvim?.length) return UI.json(d);
+      const rows = d.takvim.map(x =>
+        `<tr><td>${UI.esc(x.zamanlama)}</td><td>${UI.esc(x.tarih)}</td><td>${UI.esc(x.asi_turu)}</td></tr>`
+      ).join("");
+      return UI.kv([["isim", UI.esc(d.isim)], ["doğum", UI.esc(d.dogum_tarihi)]])
+        + `<table style="margin-top:10px"><thead><tr><th>zamanlama</th><th>tarih</th><th>aşı</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
   },
   {
-    id:"discord", title:"Discord Sorgu", icon:"💬", badge:"kişisel veri", warn:true,
-    desc:"Discord ID veya e-posta ile eşleştirme. Dikkat: e-posta ifşası.",
-    fields:[{name:"q", label:"ID veya e-posta", placeholder:"945985471727", default:"945985471727"}],
-    build:v=>`${BASE}/discordsxrg.php?q=${encodeURIComponent(v.q)}`,
-    render:d=>{
-      const x = d.data||{};
-      return `<div class="kv">
-        <div class="k">Discord ID</div><div>${x.discord_id||"-"}</div>
-        <div class="k">E-posta</div><div>${x.email||"-"}</div>
-        <div class="k">Tarih</div><div>${x.tarih||"-"}</div>
-      </div>`;
+    id:"discord", title:"Discord Sorgu", icon:"💬", badge:"kişisel veri", badgeType:"warn",
+    desc:"Discord ID veya e-posta ile eşleştirme · dikkat",
+    fields:[{ name:"q", label:"id veya e-posta", placeholder:"945985471727", default:"945985471727" }],
+    build: v => `${App.base}/discordsxrg.php?q=${encodeURIComponent(v.q)}`,
+    render: d => {
+      const x = d.data || {};
+      return UI.kv([
+        ["discord id", UI.esc(x.discord_id||"-")],
+        ["e-posta", UI.esc(x.email||"-")],
+        ["tarih", UI.esc(x.tarih||"-")],
+      ]);
     }
   },
   {
-    id:"interpol", title:"Interpol Kırmızı Bülten", icon:"🚨", badge:"kişisel veri", warn:true,
-    desc:"Ad + soyad ile Interpol açık kırmızı bülten araması.",
+    id:"interpol", title:"Interpol Kırmızı Bülten", icon:"🚨", badge:"kişisel veri", badgeType:"warn",
+    desc:"ad + soyad ile açık kırmızı bülten araması",
     fields:[
-      {name:"name", label:"Soyad", placeholder:"MATTJE", default:"MATTJE"},
-      {name:"forename", label:"Ad", placeholder:"MIKHAEL FELYPE", default:"MIKHAEL FELYPE"}
+      { name:"name", label:"soyad", placeholder:"MATTJE", default:"MATTJE" },
+      { name:"forename", label:"ad", placeholder:"MIKHAEL FELYPE", default:"MIKHAEL FELYPE" }
     ],
-    build:v=>`${FX}/intsorgu.php?name=${encodeURIComponent(v.name)}&forename=${encodeURIComponent(v.forename)}`,
-    render:d=>{
-      if(!d.sonuc?.length) return `<div class="empty">Sonuç yok (toplam: ${d.toplam||0})</div>`;
-      return d.sonuc.map(x=>`<div class="kv" style="margin-bottom:10px">
-        <div class="k">Ad Soyad</div><div>${x.ad} ${x.soyad}</div>
-        <div class="k">Doğum</div><div>${x.dogum||"-"}</div>
-        <div class="k">Uyruk</div><div>${(x.uyruk||[]).join(", ")}</div>
-        <div class="k">Bülten no</div><div>${x.bulte_no||"-"}</div>
-        <div class="k">Detay</div><div><a href="${x.detay}" target="_blank" rel="noopener" style="color:var(--accent)">İnterpol kaydı</a></div>
-      </div>`).join("");
+    build: v => `${App.fx}/intsorgu.php?name=${encodeURIComponent(v.name)}&forename=${encodeURIComponent(v.forename)}`,
+    render: d => {
+      if (!d.sonuc?.length) return UI.empty(`sonuç yok · toplam ${d.toplam||0}`);
+      return d.sonuc.map(x => UI.kv([
+        ["ad soyad", `${UI.esc(x.ad)} ${UI.esc(x.soyad)}`],
+        ["doğum", UI.esc(x.dogum||"-")],
+        ["uyruk", (x.uyruk||[]).join(", ")],
+        ["bülten no", UI.esc(x.bulte_no||"-")],
+        ["detay", `<a href="${UI.esc(x.detay)}" target="_blank" rel="noopener">interpol kaydı →</a>`],
+      ])).join(`<div style="height:1px;background:var(--line);margin:12px 0"></div>`);
     }
   },
   {
-    id:"iban", title:"IBAN Çözümleme", icon:"🏦", badge:"key'siz",
-    desc:"IBAN geçerlilik ve banka bilgisi.",
-    fields:[{name:"iban", label:"IBAN", placeholder:"TR33...", default:"TR330006100519786457841326"}],
-    build:v=>`${FX}/ibanczm.php?iban=${encodeURIComponent(v.iban)}`,
-    render:d=>{
-      if(d.data) {
+    id:"iban", title:"IBAN Çözümleme", icon:"🏦", badge:"key'siz", badgeType:"free",
+    desc:"IBAN geçerlilik ve banka bilgisi",
+    fields:[{ name:"iban", label:"iban", placeholder:"TR33...", default:"TR330006100519786457841326" }],
+    build: v => `${App.fx}/ibanczm.php?iban=${encodeURIComponent(v.iban)}`,
+    render: d => {
+      if (d.data) {
         const x = d.data;
-        return `<div class="kv">
-          <div class="k">IBAN</div><div>${d.iban||"-"}</div>
-          <div class="k">Banka</div><div>${x.banka||x.ad||"-"}</div>
-          <div class="k">Kod</div><div>${x.kod||"-"}</div>
-          <div class="k">Swift</div><div>${x.swift||"-"}</div>
-          <div class="k">Hesap No</div><div>${x.hesap_no||"-"}</div>
-        </div>`;
+        return UI.kv([
+          ["iban", UI.esc(d.iban||"-")],
+          ["banka", UI.esc(x.banka||x.ad||"-")],
+          ["kod", UI.esc(x.kod||"-")],
+          ["swift", UI.esc(x.swift||"-")],
+          ["hesap no", UI.esc(x.hesap_no||"-")],
+        ]);
       }
-      return `<div class="empty">${d.ok ? "IBAN geçerli, banka bilgisi modül içinden geliyor." : "IBAN çözümlenemedi."}</div>`;
+      return UI.empty(d.ok ? "IBAN geçerli · banka bilgisi modül içinden geliyor" : "IBAN çözümlenemedi");
     }
   }
 ];
 
-/* ---------------- Yardımcılar ---------------- */
-const $ = s => document.querySelector(s);
-const grid = $("#grid");
-const historyEl = $("#history");
-const searchEl = $("#search");
+/* ============================================================
+   UI HELPERS
+   ============================================================ */
+const UI = {
+  esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  },
+  empty(msg) { return `<div class="empty">${UI.esc(msg)}</div>`; },
+  json(d) { return `<pre>${UI.esc(JSON.stringify(d, null, 2))}</pre>`; },
+  kv(pairs) {
+    return `<div class="kv">` + pairs.map(([k,v]) =>
+      `<div class="k">${UI.esc(k)}</div><div>${v}</div>`
+    ).join("") + `</div>`;
+  },
+  skeleton() {
+    return `<div class="skeleton"><div></div><div style="width:80%"></div><div style="width:60%"></div><div style="width:90%"></div></div>`;
+  }
+};
 
-function fmtTime(d=new Date()) {
-  return d.toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
-}
-function setClock(){ $("#clock").textContent = fmtTime(); }
-setInterval(setClock, 1000); setClock();
+/* ============================================================
+   TOAST
+   ============================================================ */
+const Toast = {
+  show(msg, type="") {
+    const wrap = document.getElementById("toasts");
+    const el = document.createElement("div");
+    el.className = "toast " + type;
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(8px)";
+      el.style.transition = "all .25s";
+      setTimeout(() => el.remove(), 250);
+    }, 2600);
+  }
+};
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-}
-
-async function fetchWithRetry(url, {retries=2, timeout=45000}={}) {
+/* ============================================================
+   FETCH WITH RETRY + TIMEOUT
+   ============================================================ */
+async function fetchJSON(url) {
   let lastErr;
-  for (let i=0; i<=retries; i++) {
+  for (let attempt = 0; attempt <= App.retries; attempt++) {
     const ctrl = new AbortController();
-    const t = setTimeout(()=>ctrl.abort(), timeout);
+    const timer = setTimeout(() => ctrl.abort(), App.timeout);
     try {
-      const res = await fetch(url, { signal: ctrl.signal, headers:{ "Accept":"application/json" } });
-      clearTimeout(t);
+      const res = await fetch(url, { signal: ctrl.signal, headers: { "Accept":"application/json" } });
+      clearTimeout(timer);
       const text = await res.text();
-      return { res, text };
+      let data;
+      try { data = JSON.parse(text); } catch { data = { raw: text }; }
+      return { res, data };
     } catch (e) {
-      clearTimeout(t);
+      clearTimeout(timer);
       lastErr = e;
-      if (i < retries) await new Promise(r=>setTimeout(r, 1200));
+      if (attempt < App.retries) await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
     }
   }
   throw lastErr;
 }
 
-/* ---------------- Kart oluşturma ---------------- */
+/* ============================================================
+   HISTORY
+   ============================================================ */
+const History = {
+  load() {
+    try { return JSON.parse(localStorage.getItem(App.historyKey) || "[]"); }
+    catch { return []; }
+  },
+  push(item) {
+    const h = this.load();
+    h.unshift({ ...item, time: Date.now() });
+    localStorage.setItem(App.historyKey, JSON.stringify(h.slice(0, 25)));
+    this.render();
+  },
+  render() {
+    const el = document.getElementById("history");
+    const h = this.load();
+    if (!h.length) { el.innerHTML = UI.empty("henüz sorgu yok"); return; }
+    el.innerHTML = h.map(x => `
+      <div class="history-item" data-url="${UI.esc(x.url)}" title="url'yi kopyala">
+        <span class="title">${UI.esc(x.title)}</span>
+        <span class="code">HTTP ${x.status}</span>
+        <span class="time">${new Date(x.time).toLocaleTimeString("tr-TR")}</span>
+      </div>
+    `).join("");
+    el.querySelectorAll(".history-item").forEach(node => {
+      node.onclick = () => {
+        navigator.clipboard?.writeText(node.dataset.url);
+        Toast.show("URL kopyalandı", "ok");
+      };
+    });
+  }
+};
+
+/* ============================================================
+   CARD BUILDER
+   ============================================================ */
 function buildCard(svc) {
-  const card = document.createElement("div");
+  const card = document.createElement("article");
   card.className = "card";
   card.dataset.id = svc.id;
   card.dataset.title = svc.title.toLowerCase();
@@ -349,139 +628,151 @@ function buildCard(svc) {
     <div class="card-head">
       <div class="card-icon">${svc.icon}</div>
       <div>
-        <div class="card-title">${escapeHtml(svc.title)}</div>
-        <div class="card-desc">${escapeHtml(svc.desc)}</div>
+        <div class="card-title">${UI.esc(svc.title)}</div>
+        <div class="card-desc">${UI.esc(svc.desc)}</div>
       </div>
-      <span class="badge ${svc.warn?"warn":"free"}">${escapeHtml(svc.badge)}</span>
+      <span class="badge ${svc.badgeType||""}">${UI.esc(svc.badge)}</span>
     </div>
     <div class="fields"></div>
     <div class="actions">
-      <button class="btn">Sorgula</button>
-      <button class="btn ghost">Temizle</button>
+      <button class="btn" type="button">sorgula</button>
+      <button class="btn ghost" type="button" title="temizle">×</button>
     </div>
-    <div class="status"></div>
-    <div class="result"><div class="empty">Henüz sorgu yok</div></div>
+    <div class="status" aria-live="polite"></div>
+    <div class="result">${UI.empty("henüz sorgu yok")}</div>
   `;
 
   const fieldsEl = card.querySelector(".fields");
   const statusEl = card.querySelector(".status");
   const resultEl = card.querySelector(".result");
-  const btn = card.querySelector(".btn");
+  const btn      = card.querySelector(".btn");
   const clearBtn = card.querySelector(".btn.ghost");
 
   const inputs = [];
-  svc.fields.forEach(f => {
+  for (const f of svc.fields) {
     const wrap = document.createElement("div");
     wrap.className = "field";
-    const lab = document.createElement("label");
-    lab.textContent = f.label;
+    const id = `f-${svc.id}-${f.name}`;
+    wrap.innerHTML = `<label for="${id}">${UI.esc(f.label)}</label>`;
     const inp = document.createElement("input");
+    inp.id = id;
     inp.type = f.type || "text";
     inp.placeholder = f.placeholder || "";
     inp.value = f.default || "";
+    if (f.min !== undefined) inp.min = f.min;
+    if (f.max !== undefined) inp.max = f.max;
     inp.addEventListener("keydown", e => { if (e.key === "Enter") btn.click(); });
-    wrap.append(lab, inp);
+    wrap.appendChild(inp);
     fieldsEl.appendChild(wrap);
-    inputs.push({inp, name:f.name});
-  });
+    inputs.push({ inp, name: f.name });
+  }
 
-  clearBtn.onclick = () => {
+  clearBtn.addEventListener("click", () => {
+    card.dataset.status = "";
     statusEl.className = "status";
     statusEl.textContent = "";
-    resultEl.innerHTML = `<div class="empty">Temizlendi</div>`;
-  };
+    resultEl.innerHTML = UI.empty("temizlendi");
+  });
 
-  btn.onclick = async () => {
+  btn.addEventListener("click", async () => {
     const vals = {};
-    inputs.forEach(({inp, name}) => vals[name] = inp.value.trim());
+    for (const { inp, name } of inputs) vals[name] = inp.value.trim();
     const url = svc.build(vals);
 
     btn.disabled = true;
+    card.dataset.status = "running";
     statusEl.className = "status";
-    statusEl.innerHTML = `<span class="spinner"></span> İstek gönderiliyor...`;
-    resultEl.innerHTML = `<div class="empty">Yükleniyor...</div>`;
+    statusEl.innerHTML = `<span class="spinner"></span> istek gönderiliyor...`;
+    resultEl.innerHTML = UI.skeleton();
 
     const t0 = performance.now();
     try {
-      const { res, text } = await fetchWithRetry(url);
+      const { res, data } = await fetchJSON(url);
       const ms = Math.round(performance.now() - t0);
-      let data;
-      try { data = JSON.parse(text); }
-      catch { data = { raw: text }; }
-
+      card.dataset.status = res.ok ? "ok" : "err";
       statusEl.className = "status " + (res.ok ? "ok" : "err");
-      statusEl.textContent = `${res.ok ? "✅" : "⚠️"} HTTP ${res.status} • ${ms} ms`;
+      statusEl.textContent = `${res.ok ? "✔" : "⚠"} HTTP ${res.status} · ${ms} ms`;
 
-      if (!res.ok) {
-        resultEl.innerHTML = `<pre>${escapeHtml(JSON.stringify(data,null,2))}</pre>`;
-      } else {
-        resultEl.innerHTML = svc.render ? svc.render(data) : `<pre>${escapeHtml(JSON.stringify(data,null,2))}</pre>`;
-      }
+      resultEl.innerHTML = res.ok
+        ? (svc.render ? svc.render(data) : UI.json(data))
+        : UI.json(data);
 
-      pushHistory(svc.title, url, res.status, ms);
+      History.push({ title: svc.title, url, status: res.status });
     } catch (e) {
       const ms = Math.round(performance.now() - t0);
+      card.dataset.status = "err";
       statusEl.className = "status err";
-      statusEl.textContent = `❌ Ağ hatası (${ms} ms): ${e.name === "AbortError" ? "zaman aşımı" : e.message}`;
-      resultEl.innerHTML = `<div class="empty">İstek tamamlanamadı. CORS, mixed content veya soğuk başlatma olabilir. Konsolu kontrol et.</div>`;
-      pushHistory(svc.title, url, "ERR", ms);
+      statusEl.textContent = `✖ ağ hatası (${ms} ms) · ${e.name === "AbortError" ? "zaman aşımı" : e.message}`;
+      resultEl.innerHTML = UI.empty("istek tamamlanamadı · CORS / mixed content / soğuk başlatma olabilir");
+      History.push({ title: svc.title, url, status: "ERR" });
+      Toast.show(`${svc.title}: ${e.message}`, "err");
     } finally {
       btn.disabled = false;
     }
-  };
+  });
 
   return card;
 }
 
-/* ---------------- Geçmiş ---------------- */
-const HISTORY_KEY = "ittizar_history_v1";
-function getHistory(){ try { return JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]"); } catch { return []; } }
-function pushHistory(title, url, status, ms) {
-  const h = getHistory();
-  h.unshift({ title, url, status, ms, time: Date.now() });
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(0, 20)));
-  renderHistory();
+/* ============================================================
+   THEME
+   ============================================================ */
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  App.theme = t;
+  localStorage.setItem("ittizar_theme", t);
+  document.getElementById("themeBtn").textContent = t === "gold" ? "◐" : "✦";
 }
-function renderHistory() {
-  const h = getHistory();
-  if (!h.length) { historyEl.innerHTML = `<div class="empty">Henüz sorgu yok</div>`; return; }
-  historyEl.innerHTML = h.map(x => `
-    <div class="history-item" data-url="${escapeHtml(x.url)}">
-      <span>${escapeHtml(x.title)}</span>
-      <span style="color:${x.status===200?"var(--ok)":"var(--err)"}">HTTP ${x.status}</span>
-      <span class="time">${new Date(x.time).toLocaleTimeString("tr-TR")}</span>
-    </div>
-  `).join("");
-  historyEl.querySelectorAll(".history-item").forEach(el => {
-    el.onclick = () => {
-      navigator.clipboard?.writeText(el.dataset.url);
-      el.style.borderColor = "#22c55e55";
-      setTimeout(()=>el.style.borderColor = "", 600);
-    };
-  });
-}
+document.getElementById("themeBtn").addEventListener("click", () => {
+  applyTheme(App.theme === "gold" ? "obsidian" : "gold");
+  Toast.show(`tema: ${App.theme}`, "ok");
+});
 
-/* ---------------- Arama ---------------- */
-searchEl.addEventListener("input", () => {
-  const q = searchEl.value.toLowerCase().trim();
-  grid.querySelectorAll(".card").forEach(c => {
+/* ============================================================
+   SEARCH
+   ============================================================ */
+document.getElementById("search").addEventListener("input", e => {
+  const q = e.target.value.toLowerCase().trim();
+  document.querySelectorAll(".card").forEach(c => {
     c.style.display = c.dataset.title.includes(q) ? "" : "none";
   });
 });
 
-/* ---------------- Ağ durumu ---------------- */
+/* ============================================================
+   NETWORK STATUS
+   ============================================================ */
 function updateNet() {
   const on = navigator.onLine;
-  $("#netDot").className = "dot " + (on ? "online" : "offline");
-  $("#netText").textContent = on ? "Çevrimiçi" : "Çevrimdışı";
+  const dot = document.getElementById("netDot");
+  dot.className = "dot " + (on ? "live" : "dead");
+  document.getElementById("netText").textContent = on ? "online" : "offline";
+  if (!on) Toast.show("bağlantı kesildi", "err");
 }
-window.addEventListener("online", updateNet);
+window.addEventListener("online", () => { updateNet(); Toast.show("bağlantı geri geldi", "ok"); });
 window.addEventListener("offline", updateNet);
-updateNet();
 
-/* ---------------- Başlat ---------------- */
-SERVICES.forEach(s => grid.appendChild(buildCard(s)));
-renderHistory();
+/* ============================================================
+   CLOCK
+   ============================================================ */
+function tick() {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+}
+setInterval(tick, 1000);
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(function boot() {
+  applyTheme(App.theme);
+  const grid = document.getElementById("grid");
+  for (const svc of SERVICES) grid.appendChild(buildCard(svc));
+  History.render();
+  updateNet();
+  tick();
+  console.log("%c İttizar // Gold Hack ", "background:linear-gradient(90deg,#f7d774,#b8860b);color:#1a1400;font-weight:700;padding:4px 8px;border-radius:6px");
+  console.log(`%c ${SERVICES.length} servis yüklendi`, "color:#8a8570;font-family:monospace");
+})();
 </script>
 </body>
 </html>
