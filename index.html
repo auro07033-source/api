@@ -1,406 +1,759 @@
 <!DOCTYPE html>
-<html lang="tr" data-theme="gold">
+<html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<title>İttizar // Gold Hack Panel</title>
+<title> 𝐓𝐄𝐒𝐊𝐈𝐋𝐀𝐓 𝐂𝐇𝐄𝐂𝐊𝐄𝐑 </title>
 <style>
-  /* ============================================================
-     DESIGN TOKENS
-     ============================================================ */
-  :root {
-    --gold-1:#f7d774;
-    --gold-2:#e0b040;
-    --gold-3:#b8860b;
-    --gold-glow:#f7d77455;
-    --bg-0:#07080b;
-    --bg-1:#0d0f14;
-    --bg-2:#12151c;
-    --bg-3:#1a1e28;
-    --line:#2a2f3d;
-    --line-2:#3a4152;
-    --txt:#e8e2d0;
-    --txt-dim:#8a8570;
-    --ok:#4ade80;
-    --warn:#fbbf24;
-    --err:#f87171;
-    --radius:16px;
-    --radius-sm:10px;
-    --shadow:0 20px 60px -20px #000;
-    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
-    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
-  }
+:root {
+  --gold-hi:    #fff4c2;
+  --gold-light: #f7e08a;
+  --gold:       #e6c15a;
+  --gold-mid:   #c9a227;
+  --gold-deep:  #9a7615;
+  --gold-dark:  #5c4508;
+  --gold-glow:  rgba(230, 193, 90, 0.35);
+  --bg-void:    #07060a;
+  --bg-deep:    #0c0a10;
+  --bg-panel:   rgba(18, 15, 22, 0.92);
+  --bg-card:    rgba(22, 18, 26, 0.88);
+  --border-dim: rgba(201, 162, 39, 0.18);
+  --border-gold:rgba(230, 193, 90, 0.45);
+  --text-main:  #f0e6d2;
+  --text-dim:   #8a7a5c;
+  --text-mute:  #5c5038;
+  --ok:   #7dd87d;
+  --warn: #e6c15a;
+  --err:  #e06a6a;
+  --font-display: "Georgia", "Times New Roman", serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
 
-  [data-theme="obsidian"] {
-    --gold-1:#a5b4fc;
-    --gold-2:#818cf8;
-    --gold-3:#4f46e5;
-    --gold-glow:#818cf855;
-    --bg-0:#05060a;
-    --bg-1:#0a0c12;
-    --bg-2:#101320;
-    --bg-3:#181c2e;
-    --line:#232a42;
-    --line-2:#333c5c;
-  }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg-void);
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+  padding: 24px;
+  position: relative;
+}
 
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { height:100%; }
-  body {
-    margin:0;
-    font-family:var(--font-sans);
-    background:var(--bg-0);
-    color:var(--txt);
-    min-height:100vh;
-    overflow-x:hidden;
-    padding:24px;
-    position:relative;
-  }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(230, 193, 90, 0.12), transparent 70%),
+    radial-gradient(800px 500px at 95% 5%, rgba(154, 118, 21, 0.10), transparent 70%),
+    radial-gradient(700px 400px at 50% 110%, rgba(201, 162, 39, 0.08), transparent 70%),
+    linear-gradient(180deg, #0c0a10, #07060a);
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  opacity: 0.25;
+  background-image:
+    linear-gradient(rgba(201, 162, 39, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201, 162, 39, 0.08) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 25%, transparent 75%);
+}
 
-  /* Arka plan: grid + glow */
-  body::before {
-    content:"";
-    position:fixed; inset:0; z-index:-2;
-    background:
-      radial-gradient(800px 400px at 15% -10%, var(--gold-glow), transparent 70%),
-      radial-gradient(700px 400px at 95% 5%, var(--gold-glow), transparent 70%),
-      linear-gradient(180deg, var(--bg-1), var(--bg-0));
-  }
-  body::after {
-    content:"";
-    position:fixed; inset:0; z-index:-1; opacity:.25;
-    background-image:
-      linear-gradient(var(--line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--line) 1px, transparent 1px);
-    background-size:44px 44px;
-    mask-image:radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
-  }
+#gold-dust {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
 
-  /* ============================================================
-     HEADER
-     ============================================================ */
-  .topbar {
-    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
-    padding:14px 18px; margin-bottom:22px;
-    background:linear-gradient(180deg, #ffffff08, #ffffff03);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    backdrop-filter:blur(10px);
-    position:sticky; top:12px; z-index:50;
-  }
-  .brand { display:flex; align-items:center; gap:12px; }
-  .brand-logo {
-    width:44px; height:44px; border-radius:12px;
-    display:grid; place-items:center;
-    font-family:var(--font-mono); font-weight:800; font-size:1.15rem;
-    color:#1a1400;
-    background:linear-gradient(135deg, var(--gold-1), var(--gold-2) 55%, var(--gold-3));
-    box-shadow:0 0 0 1px #ffffff20 inset, 0 10px 30px -6px var(--gold-glow);
-    position:relative;
-  }
-  .brand-logo::after {
-    content:""; position:absolute; inset:-2px; border-radius:14px;
-    border:1px solid var(--gold-1); opacity:.35;
-    animation:pulse 2.4s ease-in-out infinite;
-  }
-  @keyframes pulse {
-    0%,100% { transform:scale(1); opacity:.35; }
-    50% { transform:scale(1.08); opacity:0; }
-  }
-  .brand-title { font-size:1.02rem; font-weight:700; letter-spacing:.3px; }
-  .brand-title span { color:var(--gold-2); }
-  .brand-sub { font-family:var(--font-mono); font-size:.72rem; color:var(--txt-dim); margin-top:2px; }
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+@keyframes goldPulse {
+  0%, 100% { box-shadow: 0 0 8px var(--gold-glow), 0 0 24px rgba(230,193,90,0.15); }
+  50%      { box-shadow: 0 0 16px var(--gold-glow), 0 0 48px rgba(230,193,90,0.3); }
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes sweep {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+@keyframes glint {
+  0%, 90%, 100% { opacity: 0; transform: translateX(-100%) skewX(-20deg); }
+  95% { opacity: 1; transform: translateX(100%) skewX(-20deg); }
+}
 
-  .toolbar { margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .search {
-    background:var(--bg-2); border:1px solid var(--line);
-    border-radius:var(--radius-sm); padding:9px 12px 9px 34px;
-    color:var(--txt); font-size:.86rem; width:210px; outline:none;
-    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%238a8570' viewBox='0 0 24 24'><path d='M10 2a8 8 0 105.293 14.293l4.707 4.707 1.414-1.414-4.707-4.707A8 8 0 0010 2zm0 2a6 6 0 110 12 6 6 0 010-12z'/></svg>");
-    background-repeat:no-repeat; background-position:11px center;
-    transition:border-color .15s, box-shadow .15s;
-  }
-  .search:focus { border-color:var(--gold-2); box-shadow:0 0 0 3px var(--gold-glow); }
+.hud-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 22px;
+  margin-bottom: 26px;
+  background:
+    linear-gradient(180deg, rgba(230, 193, 90, 0.10), rgba(154, 118, 21, 0.04)),
+    rgba(12, 10, 16, 0.85);
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  position: sticky;
+  top: 12px;
+  z-index: 100;
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(230, 193, 90, 0.1) inset;
+  overflow: hidden;
+}
+.hud-header::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-hi), transparent);
+  animation: sweep 4s linear infinite;
+}
 
-  .chip {
-    display:inline-flex; align-items:center; gap:7px;
-    padding:7px 11px; border-radius:999px;
-    font-family:var(--font-mono); font-size:.72rem;
-    background:var(--bg-2); border:1px solid var(--line); color:var(--txt-dim);
-  }
-  .chip .dot { width:7px; height:7px; border-radius:50%; background:var(--txt-dim); }
-  .chip .dot.live { background:var(--ok); box-shadow:0 0 0 4px #4ade8033; animation:blink 1.6s infinite; }
-  .chip .dot.dead { background:var(--err); }
-  @keyframes blink { 50% { opacity:.4; } }
+.hud-logo {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.6rem;
+  color: #1a1408;
+  background: linear-gradient(135deg, var(--gold-hi) 0%, var(--gold-light) 20%, var(--gold) 45%, var(--gold-mid) 70%, var(--gold-deep) 100%);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  animation: goldPulse 3s ease-in-out infinite;
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3), 0 -1px 0 rgba(92, 69, 8, 0.6);
+  flex-shrink: 0;
+}
+.hud-logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.5) 50%, transparent 60%);
+  background-size: 200% 100%;
+  animation: shimmer 3.5s linear infinite;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+}
 
-  .icon-btn {
-    width:38px; height:38px; border-radius:var(--radius-sm);
-    background:var(--bg-2); border:1px solid var(--line);
-    color:var(--txt); cursor:pointer; display:grid; place-items:center;
-    transition:border-color .15s, transform .1s;
-  }
-  .icon-btn:hover { border-color:var(--gold-2); }
-  .icon-btn:active { transform:scale(.94); }
+.hud-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 45%, var(--gold-mid) 60%, var(--gold-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 0 30px rgba(230, 193, 90, 0.3);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+.hud-sub {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  letter-spacing: 1.5px;
+  position: relative;
+  z-index: 1;
+  margin-top: 2px;
+}
+.hud-sub a { color: var(--gold); text-decoration: none; transition: all 0.2s; }
+.hud-sub a:hover { color: var(--gold-hi); text-shadow: 0 0 10px var(--gold); }
 
-  /* ============================================================
-     GRID
-     ============================================================ */
-  .grid {
-    display:grid; gap:18px;
-    grid-template-columns:repeat(auto-fill, minmax(380px, 1fr));
-    max-width:1600px; margin:0 auto;
-  }
+.hud-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 1;
+}
+.hud-input {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--border-dim);
+  border-radius: 3px;
+  padding: 8px 12px;
+  color: var(--gold-light);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  outline: none;
+  width: 170px;
+  transition: all 0.2s;
+  letter-spacing: 0.5px;
+}
+.hud-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 16px rgba(230, 193, 90, 0.3);
+  background: rgba(0, 0, 0, 0.8);
+}
+.hud-input::placeholder { color: var(--text-mute); }
 
-  .card {
-    position:relative;
-    background:linear-gradient(180deg, var(--bg-2), var(--bg-1));
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    padding:18px;
-    display:flex; flex-direction:column; gap:14px;
-    box-shadow:var(--shadow);
-    overflow:hidden;
-    transition:transform .18s ease, border-color .18s ease;
-    animation:cardIn .35s cubic-bezier(.2,.7,.2,1) both;
-  }
-  @keyframes cardIn {
-    from { opacity:0; transform:translateY(10px) scale(.98); }
-    to   { opacity:1; transform:none; }
-  }
-  .card::before {
-    content:"";
-    position:absolute; inset:0;
-    background:linear-gradient(120deg, transparent 30%, #ffffff0a 50%, transparent 70%);
-    transform:translateX(-100%);
-    transition:transform .8s ease;
-    pointer-events:none;
-  }
-  .card:hover { border-color:var(--gold-2); transform:translateY(-2px); }
-  .card:hover::before { transform:translateX(100%); }
-  .card[data-status="running"] { border-color:var(--gold-2); box-shadow:0 0 0 1px var(--gold-glow), var(--shadow); }
-  .card[data-status="ok"] { border-color:#4ade8055; }
-  .card[data-status="err"] { border-color:#f8717155; }
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  border: 1px solid var(--border-dim);
+  background: rgba(230, 193, 90, 0.04);
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  border-radius: 3px;
+}
+.hud-chip .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
+  animation: goldPulse 1.5s infinite;
+}
+.hud-chip .dot.dead { background: var(--err); box-shadow: 0 0 8px var(--err); }
 
-  .card-head { display:flex; align-items:flex-start; gap:12px; }
-  .card-icon {
-    width:42px; height:42px; border-radius:12px;
-    display:grid; place-items:center; font-size:1.15rem;
-    background:linear-gradient(135deg, #ffffff0d, #ffffff03);
-    border:1px solid var(--line);
-  }
-  .card-title { font-weight:700; font-size:1rem; letter-spacing:.2px; }
-  .card-desc { font-size:.77rem; color:var(--txt-dim); margin-top:3px; line-height:1.4; }
-  .badge {
-    margin-left:auto; padding:4px 9px; border-radius:999px;
-    font-family:var(--font-mono); font-size:.66rem; letter-spacing:.3px;
-    border:1px solid var(--line); color:var(--txt-dim);
-    background:var(--bg-3); white-space:nowrap;
-  }
-  .badge.free { color:var(--ok); border-color:#4ade8055; }
-  .badge.warn { color:var(--warn); border-color:#fbbf2455; }
+.grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  max-width: 1600px;
+  margin: 0 auto;
+}
 
-  .fields { display:grid; gap:10px; }
-  .field { display:flex; flex-direction:column; gap:5px; }
-  .field label {
-    font-family:var(--font-mono); font-size:.7rem;
-    color:var(--txt-dim); text-transform:uppercase; letter-spacing:.6px;
-  }
-  .field input {
-    background:var(--bg-0); border:1px solid var(--line);
-    border-radius:var(--radius-sm); padding:10px 12px;
-    color:var(--txt); font-size:.88rem; font-family:var(--font-mono);
-    outline:none; transition:border-color .15s, box-shadow .15s;
-  }
-  .field input:focus { border-color:var(--gold-2); box-shadow:0 0 0 3px var(--gold-glow); }
-  .field input::placeholder { color:#5a5646; }
+.card {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(230, 193, 90, 0.04), transparent 30%),
+    linear-gradient(180deg, var(--bg-card), var(--bg-panel));
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  backdrop-filter: blur(12px);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  transition: all 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: cardIn 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  overflow: hidden;
+  box-shadow: 0 12px 36px -12px rgba(0, 0, 0, 0.8);
+}
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 194, 0.06), transparent);
+  transform: translateX(-100%) skewX(-20deg);
+  animation: glint 6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  pointer-events: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.card:hover {
+  border-color: var(--border-gold);
+  transform: translateY(-4px);
+  box-shadow:
+    0 20px 60px -12px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(230, 193, 90, 0.15) inset,
+    0 0 40px -8px rgba(230, 193, 90, 0.25);
+}
+.card:hover::after {
+  border-color: rgba(230, 193, 90, 0.25);
+}
+.card[data-status="running"] {
+  border-color: var(--gold-mid);
+  box-shadow: 0 0 30px rgba(230, 193, 90, 0.35), 0 12px 36px -12px rgba(0, 0, 0, 0.8);
+}
+.card[data-status="ok"] {
+  border-color: rgba(125, 216, 125, 0.5);
+  box-shadow: 0 0 25px rgba(125, 216, 125, 0.2), 0 12px 36px -12px rgba(0, 0, 0, 0.8);
+}
+.card[data-status="err"] {
+  border-color: rgba(224, 106, 106, 0.5);
+  box-shadow: 0 0 25px rgba(224, 106, 106, 0.2), 0 12px 36px -12px rgba(0, 0, 0, 0.8);
+}
 
-  .actions { display:flex; gap:8px; }
-  .btn {
-    flex:1; border:0; cursor:pointer;
-    padding:11px 14px; border-radius:var(--radius-sm);
-    font-weight:700; font-size:.85rem; font-family:var(--font-sans);
-    color:#1a1400; letter-spacing:.2px;
-    background:linear-gradient(135deg, var(--gold-1), var(--gold-2) 60%, var(--gold-3));
-    box-shadow:0 8px 24px -8px var(--gold-glow);
-    transition:filter .15s, transform .08s;
-    display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  }
-  .btn:hover { filter:brightness(1.08); }
-  .btn:active { transform:translateY(1px) scale(.99); }
-  .btn:disabled { opacity:.55; cursor:not-allowed; filter:grayscale(.3); }
-  .btn.ghost {
-    flex:0 0 auto; background:transparent; color:var(--txt-dim);
-    border:1px solid var(--line); box-shadow:none; font-weight:600;
-  }
-  .btn.ghost:hover { border-color:var(--gold-2); color:var(--txt); }
+.card-head { display: flex; align-items: flex-start; gap: 12px; }
+.card-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  background: linear-gradient(135deg, rgba(230, 193, 90, 0.15), rgba(154, 118, 21, 0.05));
+  border: 1px solid var(--border-dim);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  position: relative;
+  flex-shrink: 0;
+}
+.card-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 244, 194, 0.3), transparent 70%);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+}
 
-  .status {
-    font-family:var(--font-mono); font-size:.72rem;
-    color:var(--txt-dim); min-height:18px;
-    display:flex; align-items:center; gap:7px;
-  }
-  .status.ok { color:var(--ok); }
-  .status.err { color:var(--err); }
-  .spinner {
-    width:12px; height:12px; border-radius:50%;
-    border:2px solid var(--gold-glow); border-top-color:var(--gold-1);
-    animation:spin .7s linear infinite;
-  }
-  @keyframes spin { to { transform:rotate(360deg); } }
+.card-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold-mid) 55%, var(--gold-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+.card-desc {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.4px;
+}
+.badge {
+  margin-left: auto;
+  padding: 3px 9px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  border: 1px solid var(--border-dim);
+  color: var(--gold);
+  background: rgba(230, 193, 90, 0.05);
+  white-space: nowrap;
+  border-radius: 3px;
+}
+.badge.warn {
+  border-color: rgba(230, 193, 90, 0.6);
+  color: var(--gold-hi);
+  background: rgba(230, 193, 90, 0.1);
+}
 
-  .result {
-    background:var(--bg-0); border:1px solid var(--line);
-    border-radius:var(--radius-sm); padding:12px;
-    font-size:.8rem; overflow:auto; max-height:360px;
-    font-family:var(--font-mono);
-  }
-  .result::-webkit-scrollbar { width:8px; height:8px; }
-  .result::-webkit-scrollbar-thumb { background:var(--line-2); border-radius:4px; }
+.fields { display: grid; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.field input {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--border-dim);
+  border-radius: 3px;
+  padding: 10px 12px;
+  color: var(--gold-light);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  outline: none;
+  transition: all 0.2s;
+  letter-spacing: 0.4px;
+}
+.field input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(230, 193, 90, 0.25);
+  background: rgba(0, 0, 0, 0.8);
+}
+.field input::placeholder { color: var(--text-mute); }
 
-  .result table { width:100%; border-collapse:collapse; font-size:.76rem; }
-  .result th, .result td { padding:7px 9px; border-bottom:1px solid var(--line); text-align:left; }
-  .result th { color:var(--gold-2); font-weight:600; position:sticky; top:0; background:var(--bg-0); font-size:.7rem; text-transform:uppercase; letter-spacing:.5px; }
-  .result tr:hover td { background:#ffffff06; }
+.actions { display: flex; gap: 8px; }
+.btn {
+  flex: 1;
+  border: 1px solid var(--gold-mid);
+  background: linear-gradient(180deg, rgba(230, 193, 90, 0.15), rgba(154, 118, 21, 0.08));
+  color: var(--gold-light);
+  padding: 11px 14px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  position: relative;
+  overflow: hidden;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 194, 0.3), transparent);
+  transition: left 0.5s;
+}
+.btn:hover::before { left: 100%; }
+.btn:hover {
+  background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 45%, var(--gold-mid) 100%);
+  color: #1a1408;
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 24px rgba(230, 193, 90, 0.45), 0 0 0 1px rgba(255, 244, 194, 0.3) inset;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; filter: grayscale(0.5); }
+.btn.ghost {
+  flex: 0 0 auto;
+  background: transparent;
+  border-color: var(--text-mute);
+  color: var(--text-dim);
+}
+.btn.ghost:hover {
+  border-color: var(--err);
+  color: var(--err);
+  background: rgba(224, 106, 106, 0.08);
+  box-shadow: none;
+}
 
-  .mag { display:inline-block; padding:1px 8px; border-radius:999px; font-weight:700; font-size:.7rem; }
-  .mag.low { background:#4ade8022; color:var(--ok); }
-  .mag.mid { background:#fbbf2422; color:var(--warn); }
-  .mag.high { background:#f8717122; color:var(--err); }
+.status {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  min-height: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.status.ok { color: var(--ok); }
+.status.err { color: var(--err); }
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(230, 193, 90, 0.15);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
 
-  .kv { display:grid; grid-template-columns:110px 1fr; gap:6px 12px; font-size:.8rem; }
-  .kv .k { color:var(--txt-dim); font-family:var(--font-mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.4px; padding-top:1px; }
-  .kv a { color:var(--gold-2); }
+.result {
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(230, 193, 90, 0.1);
+  border-radius: 3px;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  overflow: auto;
+  max-height: 340px;
+  color: #c8b892;
+  position: relative;
+}
+.result::-webkit-scrollbar { width: 5px; height: 5px; }
+.result::-webkit-scrollbar-thumb { background: var(--border-gold); border-radius: 3px; }
+.result table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
+.result th, .result td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(230, 193, 90, 0.08);
+  text-align: left;
+}
+.result th {
+  color: var(--gold);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-family: var(--font-display);
+}
+.result tr:hover td { background: rgba(230, 193, 90, 0.04); }
 
-  .empty { color:var(--txt-dim); font-size:.8rem; text-align:center; padding:16px; font-family:var(--font-mono); }
-  pre { margin:0; white-space:pre-wrap; word-break:break-word; font-size:.74rem; }
+.mag { display: inline-block; padding: 1px 7px; border-radius: 2px; font-weight: 700; font-size: 0.65rem; }
+.mag.low { background: rgba(125, 216, 125, 0.15); color: var(--ok); }
+.mag.mid { background: rgba(230, 193, 90, 0.15); color: var(--gold); }
+.mag.high { background: rgba(224, 106, 106, 0.15); color: var(--err); }
 
-  /* Skeleton */
-  .skeleton { display:grid; gap:8px; }
-  .skeleton div {
-    height:14px; border-radius:6px;
-    background:linear-gradient(90deg, var(--bg-2) 0%, var(--bg-3) 50%, var(--bg-2) 100%);
-    background-size:200% 100%;
-    animation:shimmer 1.2s infinite linear;
-  }
-  @keyframes shimmer { to { background-position:-200% 0; } }
+.kv { display: grid; grid-template-columns: 100px 1fr; gap: 4px 10px; font-size: 0.72rem; }
+.kv .k {
+  color: var(--text-dim);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-family: var(--font-display);
+}
+.kv a { color: var(--gold); }
+.kv a:hover { color: var(--gold-hi); }
 
-  /* ============================================================
-     HISTORY
-     ============================================================ */
-  .section-title {
-    max-width:1600px; margin:30px auto 12px;
-    font-family:var(--font-mono); font-size:.78rem;
-    color:var(--txt-dim); text-transform:uppercase; letter-spacing:1.5px;
-    display:flex; align-items:center; gap:10px;
-  }
-  .section-title::after {
-    content:""; flex:1; height:1px;
-    background:linear-gradient(90deg, var(--line), transparent);
-  }
-  .history { max-width:1600px; margin:0 auto; display:grid; gap:8px; }
-  .history-item {
-    display:flex; gap:10px; align-items:center;
-    padding:10px 14px; background:var(--bg-2);
-    border:1px solid var(--line); border-radius:var(--radius-sm);
-    font-family:var(--font-mono); font-size:.75rem;
-    cursor:pointer; transition:border-color .15s;
-    animation:cardIn .25s both;
-  }
-  .history-item:hover { border-color:var(--gold-2); }
-  .history-item .title { color:var(--txt); font-weight:600; }
-  .history-item .code { color:var(--txt-dim); }
-  .history-item .time { margin-left:auto; color:var(--txt-dim); }
+.empty {
+  color: var(--text-mute);
+  text-align: center;
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 0.68rem; }
 
-  /* ============================================================
-     TOAST
-     ============================================================ */
-  .toast-wrap {
-    position:fixed; bottom:22px; right:22px; z-index:999;
-    display:flex; flex-direction:column; gap:8px;
-  }
-  .toast {
-    background:var(--bg-2); border:1px solid var(--gold-2);
-    color:var(--txt); padding:11px 16px; border-radius:var(--radius-sm);
-    font-size:.82rem; font-family:var(--font-mono);
-    box-shadow:0 12px 30px -8px #000;
-    animation:toastIn .25s cubic-bezier(.2,.7,.2,1);
-    max-width:320px;
-  }
-  .toast.err { border-color:var(--err); }
-  .toast.ok { border-color:var(--ok); }
-  @keyframes toastIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+.section-title {
+  max-width: 1600px;
+  margin: 36px auto 14px;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  color: var(--gold-mid);
+  text-transform: uppercase;
+  letter-spacing: 4px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.section-title::before { content: "◆"; color: var(--gold); font-size: 0.6rem; }
+.section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-gold), transparent);
+}
+.history { max-width: 1600px; margin: 0 auto; display: grid; gap: 6px; }
+.history-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 14px;
+  background: rgba(18, 15, 22, 0.7);
+  border: 1px solid rgba(230, 193, 90, 0.08);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.4px;
+  border-radius: 3px;
+}
+.history-item:hover {
+  border-color: var(--border-gold);
+  background: rgba(230, 193, 90, 0.05);
+  transform: translateX(2px);
+}
+.history-item .title { color: var(--text-main); font-weight: 600; }
+.history-item .code { color: var(--text-dim); }
+.history-item .time { margin-left: auto; color: var(--text-dim); }
 
-  footer {
-    max-width:1600px; margin:40px auto 0;
-    text-align:center; font-family:var(--font-mono);
-    font-size:.72rem; color:var(--txt-dim);
-    padding-top:20px; border-top:1px solid var(--line);
-  }
+.toast-wrap {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: rgba(12, 10, 16, 0.98);
+  border: 1px solid var(--border-gold);
+  color: var(--gold-light);
+  padding: 11px 18px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  box-shadow: 0 8px 30px -8px rgba(0, 0, 0, 0.9), 0 0 20px -4px rgba(230, 193, 90, 0.25);
+  animation: toastIn 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  max-width: 320px;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+.toast.err { border-color: var(--err); color: var(--err); }
+.toast.ok { border-color: var(--ok); color: var(--ok); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.95); }
+  to   { opacity: 1; transform: none; }
+}
 
-  @media (max-width:600px) {
-    body { padding:12px; }
-    .grid { grid-template-columns:1fr; }
-    .topbar { position:static; }
-    .search { width:140px; }
-  }
+footer {
+  max-width: 1600px;
+  margin: 48px auto 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--text-dim);
+  padding-top: 20px;
+  border-top: 1px solid rgba(230, 193, 90, 0.12);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+footer a { color: var(--gold); text-decoration: none; transition: all 0.2s; }
+footer a:hover { color: var(--gold-hi); text-shadow: 0 0 12px var(--gold); }
+
+@media (max-width: 600px) {
+  body { padding: 12px; }
+  .grid { grid-template-columns: 1fr; }
+  .hud-header { position: static; }
+  .hud-input { width: 130px; }
+  .hud-title { font-size: 1.05rem; letter-spacing: 2px; }
+}
 </style>
 </head>
 <body>
 
-<header class="topbar">
-  <div class="brand">
-    <div class="brand-logo">İ</div>
-    <div>
-      <div class="brand-title">İttizar<span>//</span>Gold Hack</div>
-      <div class="brand-sub" id="clock">--:--:--</div>
-    </div>
+<canvas id="gold-dust" aria-hidden="true"></canvas>
+
+<header class="hud-header">
+  <div class="hud-logo">A</div>
+  <div>
+    <div class="hud-title"> 𝐓𝐄𝐒𝐊𝐈𝐋𝐀𝐓 𝐂𝐇𝐄𝐂𝐊𝐄𝐑 </div>
+    <div class="hud-sub">owner · <a href="https://t.me/ittizar" target="_blank" t.me/ittizar</a> · <span id="clock">--:--:--</span></div>
   </div>
-  <div class="toolbar">
-    <input class="search" id="search" placeholder="servis ara..." aria-label="Servis ara">
-    <span class="chip" title="Bağlantı durumu">
-      <span class="dot" id="netDot"></span>
-      <span id="netText">online</span>
-    </span>
-    <button class="icon-btn" id="themeBtn" title="Tema değiştir" aria-label="Tema değiştir">◐</button>
+  <div class="hud-tools">
+    <input class="hud-input" id="search" placeholder="ara...">
+    <span class="hud-chip"><span class="dot" id="netDot"></span><span id="netText">çevrimiçi</span></span>
   </div>
 </header>
 
-<main class="grid" id="grid" aria-live="polite"></main>
-
+<main class="grid" id="grid"></main>
 <div class="section-title">son sorgular</div>
 <div class="history" id="history"></div>
 
 <footer>
-  geliştirici · @ittizar &nbsp;|&nbsp; kişisel veri sorgulayan servislerde KVKK/GDPR riskine dikkat
+  owner · <a href="https://t.me/ittizar" target="_blank">t.me/ittizar</a>
+  &nbsp;◆&nbsp; KVKK/GDPR riskine dikkat
 </footer>
-
 <div class="toast-wrap" id="toasts"></div>
 
 <script>
+/* ============================================================
+   PROXY — sadece Discord / Interpol / IBAN için
+   ============================================================ */
+const PROXY_URL = "proxy.php?url=";
+
+function useProxy(svc, rawUrl) {
+  return svc.proxy ? PROXY_URL + encodeURIComponent(rawUrl) : rawUrl;
+}
+
+/* ============================================================
+   ALTIN TOZU
+   ============================================================ */
+(function goldDust() {
+  const canvas = document.getElementById("gold-dust");
+  const ctx = canvas.getContext("2d");
+  let W, H, particles = [], running = true;
+
+  function resize() {
+    W = canvas.width = window.innerWidth * devicePixelRatio;
+    H = canvas.height = window.innerHeight * devicePixelRatio;
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+    W = window.innerWidth; H = window.innerHeight;
+  }
+
+  function rand(min, max) { return Math.random() * (max - min) + min; }
+
+  function createParticle() {
+    return {
+      x: rand(0, W), y: rand(0, H),
+      vx: rand(-0.15, 0.15), vy: rand(-0.35, -0.05),
+      r: rand(0.6, 2.2), alpha: rand(0.15, 0.65),
+      twinkle: rand(0, Math.PI * 2), twinkleSpeed: rand(0.01, 0.03)
+    };
+  }
+
+  function init() {
+    particles = [];
+    const count = Math.min(90, Math.floor((W * H) / 14000));
+    for (let i = 0; i < count; i++) particles.push(createParticle());
+  }
+
+  function step() {
+    if (!running) return;
+    ctx.clearRect(0, 0, W, H);
+
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.twinkle += p.twinkleSpeed;
+
+      if (p.y < -10) { p.y = H + 10; p.x = rand(0, W); }
+      if (p.x < -10) p.x = W + 10;
+      if (p.x > W + 10) p.x = -10;
+
+      const a = p.alpha * (0.5 + 0.5 * Math.sin(p.twinkle));
+      const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 6);
+      grad.addColorStop(0, `rgba(255, 244, 194, ${a})`);
+      grad.addColorStop(0.4, `rgba(230, 193, 90, ${a * 0.6})`);
+      grad.addColorStop(1, `rgba(154, 118, 21, 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = `rgba(255, 244, 194, ${a})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(step);
+  }
+
+  window.addEventListener("resize", () => { resize(); init(); });
+  document.addEventListener("visibilitychange", () => {
+    running = !document.hidden;
+    if (running) step();
+  });
+
+  resize(); init(); step();
+})();
+
 /* ============================================================
    APP STATE
    ============================================================ */
 const App = {
   base: "https://ittizarservice.onrender.com",
-  fx:   "https://forexservisi.onrender.com",
-  theme: localStorage.getItem("ittizar_theme") || "gold",
-  historyKey: "ittizar_history_v2",
-  timeout: 45000,
-  retries: 2,
+  fx: "https://forexservisi.onrender.com",
+  historyKey: "aurum_snowrecon_history",
+  timeout: 60000,
+  retries: 1,
 };
 
 /* ============================================================
-   SERVICE REGISTRY
-   Her servis: id, title, icon, badge, desc, fields, build, render
+   SERVİSLER
+   proxy: true → Discord, Interpol, IBAN
    ============================================================ */
 const SERVICES = [
   {
-    id:"deprem", title:"Deprem", icon:"🌍", badge:"key'siz", badgeType:"free",
-    desc:"Son deprem kayıtları · AFAD/Kandilli benzeri",
+    id:"deprem", title:"Deprem", icon:"🌍", badge:"ÜCRETSİZ",
+    desc:"son deprem kayıtları",
     fields:[
-      { name:"limit", label:"limit", placeholder:"50", default:"50", type:"number", min:1, max:500 },
-      { name:"min_mag", label:"min_mag", placeholder:"2.0", default:"" }
+      { name:"limit", label:"limit", placeholder:"50", default:"50", type:"number" },
+      { name:"min_mag", label:"min. büyüklük", placeholder:"2.0", default:"" }
     ],
     build: v => `${App.base}/deprem.php?limit=${v.limit||50}${v.min_mag ? `&min_mag=${encodeURIComponent(v.min_mag)}` : ""}`,
     render: d => {
@@ -408,19 +761,14 @@ const SERVICES = [
       const rows = d.depremler.map(x => {
         const m = x.ml ?? x.md ?? x.mw ?? 0;
         const cls = m >= 4 ? "high" : m >= 2.5 ? "mid" : "low";
-        return `<tr>
-          <td>${x.tarih} ${x.saat}</td>
-          <td><span class="mag ${cls}">${m.toFixed(1)}</span></td>
-          <td>${UI.esc(x.yer)}</td>
-          <td>${x.derinlik} km</td>
-        </tr>`;
+        return `<tr><td>${x.tarih} ${x.saat}</td><td><span class="mag ${cls}">${m.toFixed(1)}</span></td><td>${UI.esc(x.yer)}</td><td>${x.derinlik} km</td></tr>`;
       }).join("");
       return `<table><thead><tr><th>tarih</th><th>mag</th><th>yer</th><th>derinlik</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
   },
   {
-    id:"hava", title:"Hava Durumu", icon:"🌤", badge:"key'siz", badgeType:"free",
-    desc:"wttr + open-meteo birleşik anlık hava",
+    id:"hava", title:"Hava Durumu", icon:"🌤", badge:"ÜCRETSİZ",
+    desc:"",
     fields:[{ name:"sehir", label:"şehir", placeholder:"istanbul", default:"istanbul" }],
     build: v => `${App.base}/hava.php?sehir=${encodeURIComponent(v.sehir)}`,
     render: d => {
@@ -428,29 +776,22 @@ const SERVICES = [
       return UI.kv([
         ["şehir", `${UI.esc(d.sehir||"-")} · ${d.koordinat?.lat}, ${d.koordinat?.lon}`],
         ["sıcaklık", `${w.sicaklik||"-"} · hissedilen ${w.hissedilen||"-"}`],
-        ["durum", w.durum||"-"],
-        ["nem", w.nem||"-"],
-        ["rüzgar", w.ruzgar||"-"],
-        ["basınç", w.basinc||"-"],
-        ["bugün", `${o.bugun_min||"-"} / ${o.bugun_max||"-"}`],
-        ["yağış", o.yagis_mm||"-"],
-        ["gün doğumu", g.gun_dogumu||"-"],
-        ["gün batımı", g.gun_batimi||"-"],
+        ["durum", w.durum||"-"], ["nem", w.nem||"-"], ["rüzgar", w.ruzgar||"-"],
+        ["basınç", w.basinc||"-"], ["bugün", `${o.bugun_min||"-"} / ${o.bugun_max||"-"}`],
+        ["yağış", o.yagis_mm||"-"], ["gün doğumu", g.gun_dogumu||"-"], ["gün batımı", g.gun_batimi||"-"]
       ]);
     }
   },
   {
-    id:"gpt", title:"GPT", icon:"🧠", badge:"key'siz", badgeType:"free",
-    desc:"basit sohbet · parametre: q",
+    id:"gpt", title:"GPT", icon:"🧠", badge:"ÜCRETSİZ",
+    desc:"",
     fields:[{ name:"q", label:"mesaj", placeholder:"Merhaba", default:"Merhaba" }],
     build: v => `${App.base}/gpt.php?q=${encodeURIComponent(v.q)}`,
-    render: d => d.response
-      ? UI.kv([["yanıt", UI.esc(d.response)]])
-      : UI.json(d)
+    render: d => d.response ? UI.kv([["yanıt", UI.esc(d.response)]]) : UI.json(d)
   },
   {
-    id:"asi", title:"Aşı Takvimi", icon:"💉", badge:"key'siz", badgeType:"free",
-    desc:"doğum tarihine göre çocuk aşı takvimi",
+    id:"asi", title:"Aşı Takvimi", icon:"💉", badge:"ÜCRETSİZ",
+    desc:"çocuk aşı takvimi",
     fields:[
       { name:"isim", label:"isim", placeholder:"Ali", default:"Ali" },
       { name:"tarih", label:"doğum tarihi", placeholder:"gg.aa.yyyy", default:"03.06.2026" }
@@ -458,84 +799,116 @@ const SERVICES = [
     build: v => `${App.base}/asi.php?isim=${encodeURIComponent(v.isim)}&tarih=${encodeURIComponent(v.tarih)}`,
     render: d => {
       if (!d.takvim?.length) return UI.json(d);
-      const rows = d.takvim.map(x =>
-        `<tr><td>${UI.esc(x.zamanlama)}</td><td>${UI.esc(x.tarih)}</td><td>${UI.esc(x.asi_turu)}</td></tr>`
-      ).join("");
+      const rows = d.takvim.map(x => `<tr><td>${UI.esc(x.zamanlama)}</td><td>${UI.esc(x.tarih)}</td><td>${UI.esc(x.asi_turu)}</td></tr>`).join("");
       return UI.kv([["isim", UI.esc(d.isim)], ["doğum", UI.esc(d.dogum_tarihi)]])
-        + `<table style="margin-top:10px"><thead><tr><th>zamanlama</th><th>tarih</th><th>aşı</th></tr></thead><tbody>${rows}</tbody></table>`;
+        + `<table style="margin-top:8px"><thead><tr><th>zamanlama</th><th>tarih</th><th>aşı</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
   },
   {
-    id:"discord", title:"Discord Sorgu", icon:"💬", badge:"kişisel veri", badgeType:"warn",
-    desc:"Discord ID veya e-posta ile eşleştirme · dikkat",
-    fields:[{ name:"q", label:"id veya e-posta", placeholder:"945985471727", default:"945985471727" }],
+    id:"discord", title:"Discord Sorgu", icon:"💬", badge:"KİŞİSEL VERİ", badgeType:"warn",
+    proxy: true,
+    desc:"id veya e-posta ile eşleştirme",
+    fields:[{ name:"q", label:"id / e-posta", placeholder:"945985471727", default:"945985471727" }],
     build: v => `${App.base}/discordsxrg.php?q=${encodeURIComponent(v.q)}`,
     render: d => {
-      const x = d.data || {};
+      const root = d.data || d || {};
+      const x = root.data || root;
       return UI.kv([
-        ["discord id", UI.esc(x.discord_id||"-")],
-        ["e-posta", UI.esc(x.email||"-")],
-        ["tarih", UI.esc(x.tarih||"-")],
+        ["discord id", UI.esc(x.discord_id || x.discordId || "-")],
+        ["e-posta",    UI.esc(x.email || "-")],
+        ["tarih",      UI.esc(x.tarih || x.date || "-")]
       ]);
     }
   },
   {
-    id:"interpol", title:"Interpol Kırmızı Bülten", icon:"🚨", badge:"kişisel veri", badgeType:"warn",
-    desc:"ad + soyad ile açık kırmızı bülten araması",
+    id:"interpol", title:"Interpol Bülten", icon:"🚨", badge:"KİŞİSEL VERİ", badgeType:"warn",
+    proxy: true,
+    desc:"kırmızı bülten araması",
     fields:[
       { name:"name", label:"soyad", placeholder:"MATTJE", default:"MATTJE" },
       { name:"forename", label:"ad", placeholder:"MIKHAEL FELYPE", default:"MIKHAEL FELYPE" }
     ],
     build: v => `${App.fx}/intsorgu.php?name=${encodeURIComponent(v.name)}&forename=${encodeURIComponent(v.forename)}`,
     render: d => {
-      if (!d.sonuc?.length) return UI.empty(`sonuç yok · toplam ${d.toplam||0}`);
-      return d.sonuc.map(x => UI.kv([
-        ["ad soyad", `${UI.esc(x.ad)} ${UI.esc(x.soyad)}`],
-        ["doğum", UI.esc(x.dogum||"-")],
-        ["uyruk", (x.uyruk||[]).join(", ")],
-        ["bülten no", UI.esc(x.bulte_no||"-")],
-        ["detay", `<a href="${UI.esc(x.detay)}" target="_blank" rel="noopener">interpol kaydı →</a>`],
-      ])).join(`<div style="height:1px;background:var(--line);margin:12px 0"></div>`);
+      const root = d.data || d || {};
+      const list = root.sonuc || root.results || [];
+      const total = root.toplam ?? root.total ?? list.length;
+
+      if (!list.length) {
+        const q = root.sorgu || {};
+        return UI.kv([
+          ["sonuç", "0"],
+          ["toplam", String(total)],
+          ["soyad", UI.esc(q.name || "-")],
+          ["ad", UI.esc(q.forename || "-")],
+          ["not", "bu isimle kayıt bulunamadı"]
+        ]);
+      }
+
+      return list.map(x => UI.kv([
+        ["ad soyad", `${UI.esc(x.ad||"-")} ${UI.esc(x.soyad||"-")}`],
+        ["doğum",    UI.esc(x.dogum||"-")],
+        ["uyruk",    (x.uyruk||[]).join(", ") || "-"],
+        ["bülten no",UI.esc(x.bulte_no||"-")],
+        ["detay",    `<a href="${UI.esc(x.detay||"#")}" target="_blank">interpol kaydı →</a>`]
+      ])).join(`<hr style="border-color:rgba(230,193,90,0.15);margin:10px 0">`);
     }
   },
   {
-    id:"iban", title:"IBAN Çözümleme", icon:"🏦", badge:"key'siz", badgeType:"free",
-    desc:"IBAN geçerlilik ve banka bilgisi",
+    id:"iban", title:"IBAN Çözümleme", icon:"🏦", badge:"ÜCRETSİZ",
+    proxy: true,
+    desc:"iban geçerlilik ve banka bilgisi",
     fields:[{ name:"iban", label:"iban", placeholder:"TR33...", default:"TR330006100519786457841326" }],
     build: v => `${App.fx}/ibanczm.php?iban=${encodeURIComponent(v.iban)}`,
     render: d => {
-      if (d.data) {
-        const x = d.data;
+      const root = d.data || d || {};
+      const x = (root && typeof root === "object") ? root : {};
+      const ham = typeof x.ham === "string" ? x.ham : "";
+
+      const pick = (label) => {
+        const rx = new RegExp(label + "\\s*:?\\s*([^<\\n]+)", "i");
+        const m = ham.match(rx);
+        return m ? m[1].trim() : "-";
+      };
+
+      const banka = x.banka || x.ad || pick("Ad");
+      const kod   = x.kod   || pick("Kod");
+      const swift = x.swift || pick("Swift");
+      const hesap = x.hesap_no || pick("Hesap No");
+      const hasData = [banka, kod, swift, hesap].some(v => v && v !== "-");
+
+      if (hasData) {
         return UI.kv([
-          ["iban", UI.esc(d.iban||"-")],
-          ["banka", UI.esc(x.banka||x.ad||"-")],
-          ["kod", UI.esc(x.kod||"-")],
-          ["swift", UI.esc(x.swift||"-")],
-          ["hesap no", UI.esc(x.hesap_no||"-")],
+          ["iban",     UI.esc(root.iban || x.iban || "-")],
+          ["banka",    UI.esc(banka)],
+          ["kod",      UI.esc(kod)],
+          ["swift",    UI.esc(swift)],
+          ["hesap no", UI.esc(hesap)]
         ]);
       }
-      return UI.empty(d.ok ? "IBAN geçerli · banka bilgisi modül içinden geliyor" : "IBAN çözümlenemedi");
+
+      const srcMatch = ham.match(/src="([^"]+)"/);
+      if (srcMatch) {
+        return `<iframe src="${UI.esc(srcMatch[1])}" style="width:100%;height:260px;border:1px solid rgba(230,193,90,.2);border-radius:4px"></iframe>`;
+      }
+
+      if (ham) {
+        return `<div class="empty">IBAN modülü banka bilgisi döndürmedi</div>
+                <pre style="margin-top:8px">${UI.esc(ham.slice(0, 600))}</pre>`;
+      }
+      return UI.empty(x.ok !== false ? "IBAN geçerli" : "IBAN çözümlenemedi");
     }
   }
 ];
 
 /* ============================================================
-   UI HELPERS
+   UI YARDIMCILARI
    ============================================================ */
 const UI = {
-  esc(s) {
-    return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  },
+  esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); },
   empty(msg) { return `<div class="empty">${UI.esc(msg)}</div>`; },
   json(d) { return `<pre>${UI.esc(JSON.stringify(d, null, 2))}</pre>`; },
-  kv(pairs) {
-    return `<div class="kv">` + pairs.map(([k,v]) =>
-      `<div class="k">${UI.esc(k)}</div><div>${v}</div>`
-    ).join("") + `</div>`;
-  },
-  skeleton() {
-    return `<div class="skeleton"><div></div><div style="width:80%"></div><div style="width:60%"></div><div style="width:90%"></div></div>`;
-  }
+  kv(pairs) { return `<div class="kv">` + pairs.map(([k,v]) => `<div class="k">${UI.esc(k)}</div><div>${v}</div>`).join("") + `</div>`; }
 };
 
 /* ============================================================
@@ -550,15 +923,14 @@ const Toast = {
     wrap.appendChild(el);
     setTimeout(() => {
       el.style.opacity = "0";
-      el.style.transform = "translateY(8px)";
-      el.style.transition = "all .25s";
-      setTimeout(() => el.remove(), 250);
-    }, 2600);
+      el.style.transition = "opacity .3s";
+      setTimeout(() => el.remove(), 300);
+    }, 2800);
   }
 };
 
 /* ============================================================
-   FETCH WITH RETRY + TIMEOUT
+   FETCH — timeout + retry + proxy unwrap
    ============================================================ */
 async function fetchJSON(url) {
   let lastErr;
@@ -571,10 +943,20 @@ async function fetchJSON(url) {
       const text = await res.text();
       let data;
       try { data = JSON.parse(text); } catch { data = { raw: text }; }
+
+      if (data && typeof data === "object" && "ok" in data && "code" in data && "data" in data) {
+        const proxyOk = data.ok === true;
+        const inner   = data.data;
+        const fakeRes = {
+          ok: proxyOk && res.ok,
+          status: data.code ?? res.status
+        };
+        return { res: fakeRes, data: inner };
+      }
+
       return { res, data };
     } catch (e) {
-      clearTimeout(timer);
-      lastErr = e;
+      clearTimeout(timer); lastErr = e;
       if (attempt < App.retries) await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
     }
   }
@@ -582,17 +964,14 @@ async function fetchJSON(url) {
 }
 
 /* ============================================================
-   HISTORY
+   GEÇMİŞ
    ============================================================ */
 const History = {
-  load() {
-    try { return JSON.parse(localStorage.getItem(App.historyKey) || "[]"); }
-    catch { return []; }
-  },
+  load() { try { return JSON.parse(localStorage.getItem(App.historyKey) || "[]"); } catch { return []; } },
   push(item) {
     const h = this.load();
     h.unshift({ ...item, time: Date.now() });
-    localStorage.setItem(App.historyKey, JSON.stringify(h.slice(0, 25)));
+    localStorage.setItem(App.historyKey, JSON.stringify(h.slice(0, 20)));
     this.render();
   },
   render() {
@@ -600,23 +979,20 @@ const History = {
     const h = this.load();
     if (!h.length) { el.innerHTML = UI.empty("henüz sorgu yok"); return; }
     el.innerHTML = h.map(x => `
-      <div class="history-item" data-url="${UI.esc(x.url)}" title="url'yi kopyala">
+      <div class="history-item" data-url="${UI.esc(x.url)}">
         <span class="title">${UI.esc(x.title)}</span>
         <span class="code">HTTP ${x.status}</span>
         <span class="time">${new Date(x.time).toLocaleTimeString("tr-TR")}</span>
       </div>
     `).join("");
     el.querySelectorAll(".history-item").forEach(node => {
-      node.onclick = () => {
-        navigator.clipboard?.writeText(node.dataset.url);
-        Toast.show("URL kopyalandı", "ok");
-      };
+      node.onclick = () => { navigator.clipboard?.writeText(node.dataset.url); Toast.show("URL kopyalandı", "ok"); };
     });
   }
 };
 
 /* ============================================================
-   CARD BUILDER
+   KART OLUŞTURMA
    ============================================================ */
 function buildCard(svc) {
   const card = document.createElement("article");
@@ -638,29 +1014,25 @@ function buildCard(svc) {
       <button class="btn" type="button">sorgula</button>
       <button class="btn ghost" type="button" title="temizle">×</button>
     </div>
-    <div class="status" aria-live="polite"></div>
-    <div class="result">${UI.empty("henüz sorgu yok")}</div>
+    <div class="status"></div>
+    <div class="result">${UI.empty("sorgu bekleniyor")}</div>
   `;
 
   const fieldsEl = card.querySelector(".fields");
   const statusEl = card.querySelector(".status");
   const resultEl = card.querySelector(".result");
-  const btn      = card.querySelector(".btn");
+  const btn = card.querySelector(".btn");
   const clearBtn = card.querySelector(".btn.ghost");
-
   const inputs = [];
+
   for (const f of svc.fields) {
     const wrap = document.createElement("div");
     wrap.className = "field";
-    const id = `f-${svc.id}-${f.name}`;
-    wrap.innerHTML = `<label for="${id}">${UI.esc(f.label)}</label>`;
+    wrap.innerHTML = `<label>${UI.esc(f.label)}</label>`;
     const inp = document.createElement("input");
-    inp.id = id;
     inp.type = f.type || "text";
     inp.placeholder = f.placeholder || "";
     inp.value = f.default || "";
-    if (f.min !== undefined) inp.min = f.min;
-    if (f.max !== undefined) inp.max = f.max;
     inp.addEventListener("keydown", e => { if (e.key === "Enter") btn.click(); });
     wrap.appendChild(inp);
     fieldsEl.appendChild(wrap);
@@ -677,13 +1049,14 @@ function buildCard(svc) {
   btn.addEventListener("click", async () => {
     const vals = {};
     for (const { inp, name } of inputs) vals[name] = inp.value.trim();
-    const url = svc.build(vals);
+    const rawUrl = svc.build(vals);
+    const url = useProxy(svc, rawUrl);
 
     btn.disabled = true;
     card.dataset.status = "running";
     statusEl.className = "status";
     statusEl.innerHTML = `<span class="spinner"></span> istek gönderiliyor...`;
-    resultEl.innerHTML = UI.skeleton();
+    resultEl.innerHTML = UI.empty("yükleniyor...");
 
     const t0 = performance.now();
     try {
@@ -691,20 +1064,16 @@ function buildCard(svc) {
       const ms = Math.round(performance.now() - t0);
       card.dataset.status = res.ok ? "ok" : "err";
       statusEl.className = "status " + (res.ok ? "ok" : "err");
-      statusEl.textContent = `${res.ok ? "✔" : "⚠"} HTTP ${res.status} · ${ms} ms`;
-
-      resultEl.innerHTML = res.ok
-        ? (svc.render ? svc.render(data) : UI.json(data))
-        : UI.json(data);
-
-      History.push({ title: svc.title, url, status: res.status });
+      statusEl.textContent = `${res.ok ? "◆" : "✖"} HTTP ${res.status} · ${ms}ms`;
+      resultEl.innerHTML = res.ok ? (svc.render ? svc.render(data) : UI.json(data)) : UI.json(data);
+      History.push({ title: svc.title, url: rawUrl, status: res.status });
     } catch (e) {
       const ms = Math.round(performance.now() - t0);
       card.dataset.status = "err";
       statusEl.className = "status err";
-      statusEl.textContent = `✖ ağ hatası (${ms} ms) · ${e.name === "AbortError" ? "zaman aşımı" : e.message}`;
-      resultEl.innerHTML = UI.empty("istek tamamlanamadı · CORS / mixed content / soğuk başlatma olabilir");
-      History.push({ title: svc.title, url, status: "ERR" });
+      statusEl.textContent = `✖ ağ hatası (${ms}ms) · ${e.name === "AbortError" ? "zaman aşımı" : e.message}`;
+      resultEl.innerHTML = UI.empty("bağlantı başarısız");
+      History.push({ title: svc.title, url: rawUrl, status: "ERR" });
       Toast.show(`${svc.title}: ${e.message}`, "err");
     } finally {
       btn.disabled = false;
@@ -715,21 +1084,7 @@ function buildCard(svc) {
 }
 
 /* ============================================================
-   THEME
-   ============================================================ */
-function applyTheme(t) {
-  document.documentElement.dataset.theme = t;
-  App.theme = t;
-  localStorage.setItem("ittizar_theme", t);
-  document.getElementById("themeBtn").textContent = t === "gold" ? "◐" : "✦";
-}
-document.getElementById("themeBtn").addEventListener("click", () => {
-  applyTheme(App.theme === "gold" ? "obsidian" : "gold");
-  Toast.show(`tema: ${App.theme}`, "ok");
-});
-
-/* ============================================================
-   SEARCH
+   ARAMA
    ============================================================ */
 document.getElementById("search").addEventListener("input", e => {
   const q = e.target.value.toLowerCase().trim();
@@ -739,20 +1094,19 @@ document.getElementById("search").addEventListener("input", e => {
 });
 
 /* ============================================================
-   NETWORK STATUS
+   AĞ DURUMU
    ============================================================ */
 function updateNet() {
   const on = navigator.onLine;
-  const dot = document.getElementById("netDot");
-  dot.className = "dot " + (on ? "live" : "dead");
-  document.getElementById("netText").textContent = on ? "online" : "offline";
+  document.getElementById("netDot").className = "dot" + (on ? "" : " dead");
+  document.getElementById("netText").textContent = on ? "çevrimiçi" : "çevrimdışı";
   if (!on) Toast.show("bağlantı kesildi", "err");
 }
 window.addEventListener("online", () => { updateNet(); Toast.show("bağlantı geri geldi", "ok"); });
 window.addEventListener("offline", updateNet);
 
 /* ============================================================
-   CLOCK
+   SAAT
    ============================================================ */
 function tick() {
   document.getElementById("clock").textContent =
@@ -761,17 +1115,19 @@ function tick() {
 setInterval(tick, 1000);
 
 /* ============================================================
-   BOOT
+   BAŞLAT
    ============================================================ */
 (function boot() {
-  applyTheme(App.theme);
   const grid = document.getElementById("grid");
   for (const svc of SERVICES) grid.appendChild(buildCard(svc));
   History.render();
   updateNet();
   tick();
-  console.log("%c İttizar // Gold Hack ", "background:linear-gradient(90deg,#f7d774,#b8860b);color:#1a1400;font-weight:700;padding:4px 8px;border-radius:6px");
-  console.log(`%c ${SERVICES.length} servis yüklendi`, "color:#8a8570;font-family:monospace");
+  console.log(
+    "%c AURUM // SNOWRECON %c ALTIN TEMA ",
+    "background:linear-gradient(90deg,#fff4c2,#e6c15a,#c9a227,#9a7615);color:#1a1408;font-weight:900;padding:4px 12px;font-family:Georgia,serif;border-radius:3px",
+    "background:#1a1408;color:#e6c15a;font-weight:700;padding:4px 12px;font-family:monospace;border:1px solid #c9a227"
+  );
 })();
 </script>
 </body>
