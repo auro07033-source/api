@@ -630,7 +630,7 @@ footer a:hover { color: var(--gold-hi); text-shadow: 0 0 12px var(--gold); }
   <div class="hud-logo">A</div>
   <div>
     <div class="hud-title"> 𝐓𝐄𝐒𝐊𝐈𝐋𝐀𝐓 𝐂𝐇𝐄𝐂𝐊𝐄𝐑 </div>
-    <div class="hud-sub">owner · <a href="https://t.me/ittizar" target="_blank" t.me/ittizar</a> · <span id="clock">--:--:--</span></div>
+    <div class="hud-sub">owner · <a href="https://t.me/ittizar" target="_blank">t.me/ittizar</a> · <span id="clock">--:--:--</span></div>
   </div>
   <div class="hud-tools">
     <input class="hud-input" id="search" placeholder="ara...">
@@ -811,8 +811,7 @@ const SERVICES = [
     fields:[{ name:"q", label:"id / e-posta", placeholder:"945985471727", default:"945985471727" }],
     build: v => `${App.base}/discordsxrg.php?q=${encodeURIComponent(v.q)}`,
     render: d => {
-      const root = d.data || d || {};
-      const x = root.data || root;
+      const x = d.data || d || {};
       return UI.kv([
         ["discord id", UI.esc(x.discord_id || x.discordId || "-")],
         ["e-posta",    UI.esc(x.email || "-")],
@@ -833,18 +832,7 @@ const SERVICES = [
       const root = d.data || d || {};
       const list = root.sonuc || root.results || [];
       const total = root.toplam ?? root.total ?? list.length;
-
-      if (!list.length) {
-        const q = root.sorgu || {};
-        return UI.kv([
-          ["sonuç", "0"],
-          ["toplam", String(total)],
-          ["soyad", UI.esc(q.name || "-")],
-          ["ad", UI.esc(q.forename || "-")],
-          ["not", "bu isimle kayıt bulunamadı"]
-        ]);
-      }
-
+      if (!list.length) return UI.empty(`sonuç yok · toplam ${total}`);
       return list.map(x => UI.kv([
         ["ad soyad", `${UI.esc(x.ad||"-")} ${UI.esc(x.soyad||"-")}`],
         ["doğum",    UI.esc(x.dogum||"-")],
@@ -863,40 +851,16 @@ const SERVICES = [
     render: d => {
       const root = d.data || d || {};
       const x = (root && typeof root === "object") ? root : {};
-      const ham = typeof x.ham === "string" ? x.ham : "";
-
-      const pick = (label) => {
-        const rx = new RegExp(label + "\\s*:?\\s*([^<\\n]+)", "i");
-        const m = ham.match(rx);
-        return m ? m[1].trim() : "-";
-      };
-
-      const banka = x.banka || x.ad || pick("Ad");
-      const kod   = x.kod   || pick("Kod");
-      const swift = x.swift || pick("Swift");
-      const hesap = x.hesap_no || pick("Hesap No");
-      const hasData = [banka, kod, swift, hesap].some(v => v && v !== "-");
-
-      if (hasData) {
+      if (x.banka || x.swift || x.kod || x.hesap_no) {
         return UI.kv([
-          ["iban",     UI.esc(root.iban || x.iban || "-")],
-          ["banka",    UI.esc(banka)],
-          ["kod",      UI.esc(kod)],
-          ["swift",    UI.esc(swift)],
-          ["hesap no", UI.esc(hesap)]
+          ["iban",     UI.esc(root.iban || d.iban || "-")],
+          ["banka",    UI.esc(x.banka || x.ad || "-")],
+          ["kod",      UI.esc(x.kod || "-")],
+          ["swift",    UI.esc(x.swift || "-")],
+          ["hesap no", UI.esc(x.hesap_no || "-")]
         ]);
       }
-
-      const srcMatch = ham.match(/src="([^"]+)"/);
-      if (srcMatch) {
-        return `<iframe src="${UI.esc(srcMatch[1])}" style="width:100%;height:260px;border:1px solid rgba(230,193,90,.2);border-radius:4px"></iframe>`;
-      }
-
-      if (ham) {
-        return `<div class="empty">IBAN modülü banka bilgisi döndürmedi</div>
-                <pre style="margin-top:8px">${UI.esc(ham.slice(0, 600))}</pre>`;
-      }
-      return UI.empty(x.ok !== false ? "IBAN geçerli" : "IBAN çözümlenemedi");
+      return UI.empty(d.ok !== false ? "IBAN geçerli · banka bilgisi yok" : "IBAN çözümlenemedi");
     }
   }
 ];
@@ -944,6 +908,7 @@ async function fetchJSON(url) {
       let data;
       try { data = JSON.parse(text); } catch { data = { raw: text }; }
 
+      // Proxy sarmalayıcısını aç: {ok, code, data} → data
       if (data && typeof data === "object" && "ok" in data && "code" in data && "data" in data) {
         const proxyOk = data.ok === true;
         const inner   = data.data;
