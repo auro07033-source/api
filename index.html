@@ -653,7 +653,7 @@ footer a:hover { color: var(--gold-hi); text-shadow: 0 0 12px var(--gold); }
    PROXY — api.json'daki proxy:true servisler için
    ============================================================ */
 const PROXY_URL = "proxy.php?url=";
-const CONFIG_URL = "api.php";
+const CONFIG_URL = "api.json";
 
 /* ============================================================
    ALTIN TOZU
@@ -1079,8 +1079,6 @@ setInterval(tick, 1000);
   History.render();
   updateNet();
   tick();
-
-await fetch("auth.php", { credentials: "same-origin" });
 
   try {
     const res = await fetch(CONFIG_URL, { cache: "no-store" });
