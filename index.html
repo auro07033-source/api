@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>İttizar Servis Paneli</title>
+<style>
+  :root {
+    --bg:#0b1020; --bg2:#0f172a; --card:#111a2e; --card2:#16223b;
+    --border:#22304d; --text:#e6edf7; --muted:#8ea0bd;
+    --accent:#38bdf8; --accent2:#818cf8;
+    --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#f4f7fb; --bg2:#eef3fa; --card:#ffffff; --card2:#f7fafd;
+      --border:#dbe3ef; --text:#0f172a; --muted:#5b6b85;
+    }
+  }
+  * { box-sizing:border-box; }
+  html,body { height:100%; }
+  body {
+    margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #38bdf822, transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, #818cf822, transparent 60%),
+      var(--bg);
+    color:var(--text); min-height:100%; padding:22px;
+  }
+  header {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    margin-bottom:18px; flex-wrap:wrap;
+  }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .logo {
+    width:42px; height:42px; border-radius:12px;
+    background:linear-gradient(135deg, var(--accent), var(--accent2));
+    display:grid; place-items:center; font-weight:800; color:#06121f;
+    box-shadow:0 8px 24px #38bdf844;
+  }
+  h1 { font-size:1.25rem; margin:0; letter-spacing:.2px; }
+  .sub { color:var(--muted); font-size:.85rem; margin-top:2px; }
+  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .search {
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:9px 12px; color:var(--text); min-width:200px; font-size:.9rem;
+  }
+  .pill {
+    display:inline-flex; align-items:center; gap:6px; font-size:.75rem;
+    padding:6px 10px; border-radius:999px; background:var(--card);
+    border:1px solid var(--border); color:var(--muted);
+  }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+  .dot.online { background:var(--ok); box-shadow:0 0 0 4px #22c55e33; }
+  .dot.offline { background:var(--err); }
+
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); }
+  .card {
+    background:linear-gradient(180deg, var(--card), var(--card2));
+    border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px; display:flex; flex-direction:column; gap:12px;
+    box-shadow:0 10px 30px #00000022;
+    transition:transform .15s ease, border-color .15s ease;
+  }
+  .card:hover { transform:translateY(-2px); border-color:#38bdf855; }
+  .card-head { display:flex; align-items:center; gap:10px; }
+  .card-icon {
+    width:36px; height:36px; border-radius:10px; display:grid; place-items:center;
+    background:#38bdf81a; border:1px solid #38bdf833; font-size:1.05rem;
+  }
+  .card-title { font-weight:700; font-size:.98rem; }
+  .card-desc { font-size:.78rem; color:var(--muted); margin-top:2px; }
+  .badge {
+    margin-left:auto; font-size:.68rem; padding:3px 8px; border-radius:999px;
+    background:#0ea5e922; color:var(--accent); border:1px solid #0ea5e955; white-space:nowrap;
+  }
+  .badge.warn { background:#f59e0b22; color:var(--warn); border-color:#f59e0b55; }
+  .badge.free { background:#22c55e22; color:var(--ok); border-color:#22c55e55; }
+
+  .field { display:flex; flex-direction:column; gap:5px; }
+  .field label { font-size:.74rem; color:var(--muted); }
+  .field input {
+    background:#0a1426; border:1px solid var(--border); border-radius:10px;
+    padding:9px 11px; color:var(--text); font-size:.9rem; outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .field input:focus { border-color:#38bdf8aa; box-shadow:0 0 0 3px #38bdf822; }
+
+  .actions { display:flex; gap:8px; align-items:center; }
+  .btn {
+    border:0; cursor:pointer; border-radius:10px; padding:9px 14px;
+    font-weight:700; font-size:.86rem; color:#06121f;
+    background:linear-gradient(135deg, var(--accent), var(--accent2));
+    box-shadow:0 6px 18px #38bdf833; transition:filter .15s ease, transform .05s ease;
+  }
+  .btn:hover { filter:brightness(1.08); }
+  .btn:active { transform:scale(.98); }
+  .btn.ghost {
+    background:transparent; color:var(--muted); border:1px solid var(--border);
+    box-shadow:none; font-weight:600;
+  }
+  .btn:disabled { opacity:.6; cursor:not-allowed; }
+
+  .status { font-size:.74rem; color:var(--muted); min-height:16px; display:flex; gap:6px; align-items:center; }
+  .status.ok { color:var(--ok); }
+  .status.err { color:var(--err); }
+  .spinner {
+    width:12px; height:12px; border-radius:50%;
+    border:2px solid #38bdf855; border-top-color:var(--accent);
+    animation:spin .7s linear infinite; display:inline-block;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  .result {
+    background:#081120; border:1px solid var(--border); border-radius:12px;
+    padding:12px; font-size:.82rem; overflow:auto; max-height:340px;
+  }
+  .result table { width:100%; border-collapse:collapse; font-size:.78rem; }
+  .result th, .result td { padding:6px 8px; border-bottom:1px solid #1e2b45; text-align:left; }
+  .result th { color:var(--muted); font-weight:600; position:sticky; top:0; background:#081120; }
+  .result tr:hover td { background:#0e1a30; }
+  .mag { display:inline-block; padding:1px 7px; border-radius:999px; font-weight:700; font-size:.72rem; }
+  .mag.low { background:#22c55e22; color:var(--ok); }
+  .mag.mid { background:#f59e0b22; color:var(--warn); }
+  .mag.high { background:#ef444422; color:var(--err); }
+  .kv { display:grid; grid-template-columns:120px 1fr; gap:4px 10px; font-size:.8rem; }
+  .kv .k { color:var(--muted); }
+  pre { margin:0; white-space:pre-wrap; word-break:break-word; font-size:.76rem; }
+  .empty { color:var(--muted); font-size:.8rem; text-align:center; padding:14px; }
+  .history { margin-top:22px; }
+  .history h3 { font-size:.9rem; margin:0 0 8px; color:var(--muted); font-weight:600; }
+  .history-item {
+    display:flex; gap:8px; align-items:center; font-size:.78rem;
+    padding:8px 10px; background:var(--card); border:1px solid var(--border);
+    border-radius:10px; margin-bottom:6px; cursor:pointer;
+  }
+  .history-item:hover { border-color:#38bdf855; }
+  .history-item .time { color:var(--muted); margin-left:auto; white-space:nowrap; }
+  footer { margin-top:26px; color:var(--muted); font-size:.75rem; text-align:center; }
+  @media (max-width:520px) {
+    body { padding:14px; }
+    .grid { grid-template-columns:1fr; }
+    .search { min-width:140px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">İ</div>
+      <div>
+        <h1>İttizar Servis Paneli</h1>
+        <div class="sub">Canlı API sorgulama • <span id="clock"></span></div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <input class="search" id="search" placeholder="Servis ara...">
+      <span class="pill"><span class="dot" id="netDot"></span><span id="netText">Çevrimiçi</span></span>
+    </div>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="history">
+    <h3>Son Sorgular</h3>
+    <div id="history"></div>
+  </div>
+
+  <footer>Geliştirici: @ittizar • Kişisel veri sorgulayan servislerde KVKK/GDPR riskine dikkat.</footer>
+
+<script>
+const BASE = "https://ittizarservice.onrender.com";
+const FX   = "https://forexservisi.onrender.com";
+
+/* ---------------- Servis tanımları ---------------- */
+const SERVICES = [
+  {
+    id:"deprem", title:"Deprem", icon:"🌍", badge:"key'siz",
+    desc:"Son 50 deprem kaydı (AFAD/Kandilli benzeri).",
+    fields:[
+      {name:"limit", label:"Limit", placeholder:"50", default:"50", type:"number"},
+      {name:"min_mag", label:"Min. büyüklük", placeholder:"örn 2.0", default:""}
+    ],
+    build:v=>`${BASE}/deprem.php?limit=${v.limit||50}${v.min_mag?`&min_mag=${encodeURIComponent(v.min_mag)}`:""}`,
+    render:d=>{
+      if(!d.depremler?.length) return `<div class="empty">Kayıt yok</div>`;
+      const rows = d.depremler.map(x=>{
+        const m = x.ml ?? x.md ?? x.mw ?? 0;
+        const cls = m>=4?"high":m>=2.5?"mid":"low";
+        return `<tr>
+          <td>${x.tarih} ${x.saat}</td>
+          <td><span class="mag ${cls}">${m.toFixed(1)}</span></td>
+          <td>${x.yer}</td>
+          <td>${x.derinlik} km</td>
+        </tr>`;
+      }).join("");
+      return `<table><thead><tr><th>Tarih</th><th>Büyüklük</th><th>Yer</th><th>Derinlik</th></tr></thead>
+              <tbody>${rows}</tbody></table>`;
+    }
+  },
+  {
+    id:"hava", title:"Hava Durumu", icon:"🌤", badge:"key'siz",
+    desc:"wttr + open-meteo birleşik anlık hava.",
+    fields:[{name:"sehir", label:"Şehir", placeholder:"istanbul", default:"istanbul"}],
+    build:v=>`${BASE}/hava.php?sehir=${encodeURIComponent(v.sehir)}`,
+    render:d=>{
+      const w = d.wttr||{}, o = d.openmeteo||{}, g = d.gunes||{};
+      return `<div class="kv">
+        <div class="k">Şehir</div><div>${d.sehir||"-"} (${d.koordinat?.lat}, ${d.koordinat?.lon})</div>
+        <div class="k">Sıcaklık</div><div>${w.sicaklik||"-"} (hissedilen ${w.hissedilen||"-"})</div>
+        <div class="k">Durum</div><div>${w.durum||"-"}</div>
+        <div class="k">Nem</div><div>${w.nem||"-"}</div>
+        <div class="k">Rüzgar</div><div>${w.ruzgar||"-"}</div>
+        <div class="k">Basınç</div><div>${w.basinc||"-"}</div>
+        <div class="k">Bugün</div><div>${o.bugun_min||"-"} / ${o.bugun_max||"-"}</div>
+        <div class="k">Yağış</div><div>${o.yagis_mm||"-"}</div>
+        <div class="k">Gün doğumu</div><div>${g.gun_dogumu||"-"}</div>
+        <div class="k">Gün batımı</div><div>${g.gun_batimi||"-"}</div>
+      </div>`;
+    }
+  },
+  {
+    id:"gpt", title:"GPT", icon:"🧠", badge:"key'siz",
+    desc:"Basit sohbet. Parametre: q",
+    fields:[{name:"q", label:"Mesaj", placeholder:"Merhaba", default:"Merhaba"}],
+    build:v=>`${BASE}/gpt.php?q=${encodeURIComponent(v.q)}`,
+    render:d=>{
+      if(d.response) return `<div class="kv"><div class="k">Yanıt</div><div>${d.response}</div></div>`;
+      return `<pre>${JSON.stringify(d,null,2)}</pre>`;
+    }
+  },
+  {
+    id:"asi", title:"Aşı Takvimi", icon:"💉", badge:"key'siz",
+    desc:"Doğum tarihine göre çocuk aşı takvimi.",
+    fields:[
+      {name:"isim", label:"İsim", placeholder:"Ali", default:"Ali"},
+      {name:"tarih", label:"Doğum tarihi", placeholder:"gg.aa.yyyy", default:"03.06.2026"}
+    ],
+    build:v=>`${BASE}/asi.php?isim=${encodeURIComponent(v.isim)}&tarih=${encodeURIComponent(v.tarih)}`,
+    render:d=>{
+      if(!d.takvim?.length) return `<pre>${JSON.stringify(d,null,2)}</pre>`;
+      const rows = d.takvim.map(x=>`<tr>
+        <td>${x.zamanlama}</td><td>${x.tarih}</td><td>${x.asi_turu}</td>
+      </tr>`).join("");
+      return `<div class="kv"><div class="k">İsim</div><div>${d.isim}</div>
+        <div class="k">Doğum</div><div>${d.dogum_tarihi}</div></div>
+        <table style="margin-top:8px"><thead><tr><th>Zamanlama</th><th>Tarih</th><th>Aşı</th></tr></thead>
+        <tbody>${rows}</tbody></table>`;
+    }
+  },
+  {
+    id:"discord", title:"Discord Sorgu", icon:"💬", badge:"kişisel veri", warn:true,
+    desc:"Discord ID veya e-posta ile eşleştirme. Dikkat: e-posta ifşası.",
+    fields:[{name:"q", label:"ID veya e-posta", placeholder:"945985471727", default:"945985471727"}],
+    build:v=>`${BASE}/discordsxrg.php?q=${encodeURIComponent(v.q)}`,
+    render:d=>{
+      const x = d.data||{};
+      return `<div class="kv">
+        <div class="k">Discord ID</div><div>${x.discord_id||"-"}</div>
+        <div class="k">E-posta</div><div>${x.email||"-"}</div>
+        <div class="k">Tarih</div><div>${x.tarih||"-"}</div>
+      </div>`;
+    }
+  },
+  {
+    id:"interpol", title:"Interpol Kırmızı Bülten", icon:"🚨", badge:"kişisel veri", warn:true,
+    desc:"Ad + soyad ile Interpol açık kırmızı bülten araması.",
+    fields:[
+      {name:"name", label:"Soyad", placeholder:"MATTJE", default:"MATTJE"},
+      {name:"forename", label:"Ad", placeholder:"MIKHAEL FELYPE", default:"MIKHAEL FELYPE"}
+    ],
+    build:v=>`${FX}/intsorgu.php?name=${encodeURIComponent(v.name)}&forename=${encodeURIComponent(v.forename)}`,
+    render:d=>{
+      if(!d.sonuc?.length) return `<div class="empty">Sonuç yok (toplam: ${d.toplam||0})</div>`;
+      return d.sonuc.map(x=>`<div class="kv" style="margin-bottom:10px">
+        <div class="k">Ad Soyad</div><div>${x.ad} ${x.soyad}</div>
+        <div class="k">Doğum</div><div>${x.dogum||"-"}</div>
+        <div class="k">Uyruk</div><div>${(x.uyruk||[]).join(", ")}</div>
+        <div class="k">Bülten no</div><div>${x.bulte_no||"-"}</div>
+        <div class="k">Detay</div><div><a href="${x.detay}" target="_blank" rel="noopener" style="color:var(--accent)">İnterpol kaydı</a></div>
+      </div>`).join("");
+    }
+  },
+  {
+    id:"iban", title:"IBAN Çözümleme", icon:"🏦", badge:"key'siz",
+    desc:"IBAN geçerlilik ve banka bilgisi.",
+    fields:[{name:"iban", label:"IBAN", placeholder:"TR33...", default:"TR330006100519786457841326"}],
+    build:v=>`${FX}/ibanczm.php?iban=${encodeURIComponent(v.iban)}`,
+    render:d=>{
+      if(d.data) {
+        const x = d.data;
+        return `<div class="kv">
+          <div class="k">IBAN</div><div>${d.iban||"-"}</div>
+          <div class="k">Banka</div><div>${x.banka||x.ad||"-"}</div>
+          <div class="k">Kod</div><div>${x.kod||"-"}</div>
+          <div class="k">Swift</div><div>${x.swift||"-"}</div>
+          <div class="k">Hesap No</div><div>${x.hesap_no||"-"}</div>
+        </div>`;
+      }
+      return `<div class="empty">${d.ok ? "IBAN geçerli, banka bilgisi modül içinden geliyor." : "IBAN çözümlenemedi."}</div>`;
+    }
+  }
+];
+
+/* ---------------- Yardımcılar ---------------- */
+const $ = s => document.querySelector(s);
+const grid = $("#grid");
+const historyEl = $("#history");
+const searchEl = $("#search");
+
+function fmtTime(d=new Date()) {
+  return d.toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+}
+function setClock(){ $("#clock").textContent = fmtTime(); }
+setInterval(setClock, 1000); setClock();
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+async function fetchWithRetry(url, {retries=2, timeout=45000}={}) {
+  let lastErr;
+  for (let i=0; i<=retries; i++) {
+    const ctrl = new AbortController();
+    const t = setTimeout(()=>ctrl.abort(), timeout);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, headers:{ "Accept":"application/json" } });
+      clearTimeout(t);
+      const text = await res.text();
+      return { res, text };
+    } catch (e) {
+      clearTimeout(t);
+      lastErr = e;
+      if (i < retries) await new Promise(r=>setTimeout(r, 1200));
+    }
+  }
+  throw lastErr;
+}
+
+/* ---------------- Kart oluşturma ---------------- */
+function buildCard(svc) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.dataset.id = svc.id;
+  card.dataset.title = svc.title.toLowerCase();
+
+  card.innerHTML = `
+    <div class="card-head">
+      <div class="card-icon">${svc.icon}</div>
+      <div>
+        <div class="card-title">${escapeHtml(svc.title)}</div>
+        <div class="card-desc">${escapeHtml(svc.desc)}</div>
+      </div>
+      <span class="badge ${svc.warn?"warn":"free"}">${escapeHtml(svc.badge)}</span>
+    </div>
+    <div class="fields"></div>
+    <div class="actions">
+      <button class="btn">Sorgula</button>
+      <button class="btn ghost">Temizle</button>
+    </div>
+    <div class="status"></div>
+    <div class="result"><div class="empty">Henüz sorgu yok</div></div>
+  `;
+
+  const fieldsEl = card.querySelector(".fields");
+  const statusEl = card.querySelector(".status");
+  const resultEl = card.querySelector(".result");
+  const btn = card.querySelector(".btn");
+  const clearBtn = card.querySelector(".btn.ghost");
+
+  const inputs = [];
+  svc.fields.forEach(f => {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const lab = document.createElement("label");
+    lab.textContent = f.label;
+    const inp = document.createElement("input");
+    inp.type = f.type || "text";
+    inp.placeholder = f.placeholder || "";
+    inp.value = f.default || "";
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") btn.click(); });
+    wrap.append(lab, inp);
+    fieldsEl.appendChild(wrap);
+    inputs.push({inp, name:f.name});
+  });
+
+  clearBtn.onclick = () => {
+    statusEl.className = "status";
+    statusEl.textContent = "";
+    resultEl.innerHTML = `<div class="empty">Temizlendi</div>`;
+  };
+
+  btn.onclick = async () => {
+    const vals = {};
+    inputs.forEach(({inp, name}) => vals[name] = inp.value.trim());
+    const url = svc.build(vals);
+
+    btn.disabled = true;
+    statusEl.className = "status";
+    statusEl.innerHTML = `<span class="spinner"></span> İstek gönderiliyor...`;
+    resultEl.innerHTML = `<div class="empty">Yükleniyor...</div>`;
+
+    const t0 = performance.now();
+    try {
+      const { res, text } = await fetchWithRetry(url);
+      const ms = Math.round(performance.now() - t0);
+      let data;
+      try { data = JSON.parse(text); }
+      catch { data = { raw: text }; }
+
+      statusEl.className = "status " + (res.ok ? "ok" : "err");
+      statusEl.textContent = `${res.ok ? "✅" : "⚠️"} HTTP ${res.status} • ${ms} ms`;
+
+      if (!res.ok) {
+        resultEl.innerHTML = `<pre>${escapeHtml(JSON.stringify(data,null,2))}</pre>`;
+      } else {
+        resultEl.innerHTML = svc.render ? svc.render(data) : `<pre>${escapeHtml(JSON.stringify(data,null,2))}</pre>`;
+      }
+
+      pushHistory(svc.title, url, res.status, ms);
+    } catch (e) {
+      const ms = Math.round(performance.now() - t0);
+      statusEl.className = "status err";
+      statusEl.textContent = `❌ Ağ hatası (${ms} ms): ${e.name === "AbortError" ? "zaman aşımı" : e.message}`;
+      resultEl.innerHTML = `<div class="empty">İstek tamamlanamadı. CORS, mixed content veya soğuk başlatma olabilir. Konsolu kontrol et.</div>`;
+      pushHistory(svc.title, url, "ERR", ms);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  return card;
+}
+
+/* ---------------- Geçmiş ---------------- */
+const HISTORY_KEY = "ittizar_history_v1";
+function getHistory(){ try { return JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]"); } catch { return []; } }
+function pushHistory(title, url, status, ms) {
+  const h = getHistory();
+  h.unshift({ title, url, status, ms, time: Date.now() });
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(0, 20)));
+  renderHistory();
+}
+function renderHistory() {
+  const h = getHistory();
+  if (!h.length) { historyEl.innerHTML = `<div class="empty">Henüz sorgu yok</div>`; return; }
+  historyEl.innerHTML = h.map(x => `
+    <div class="history-item" data-url="${escapeHtml(x.url)}">
+      <span>${escapeHtml(x.title)}</span>
+      <span style="color:${x.status===200?"var(--ok)":"var(--err)"}">HTTP ${x.status}</span>
+      <span class="time">${new Date(x.time).toLocaleTimeString("tr-TR")}</span>
+    </div>
+  `).join("");
+  historyEl.querySelectorAll(".history-item").forEach(el => {
+    el.onclick = () => {
+      navigator.clipboard?.writeText(el.dataset.url);
+      el.style.borderColor = "#22c55e55";
+      setTimeout(()=>el.style.borderColor = "", 600);
+    };
+  });
+}
+
+/* ---------------- Arama ---------------- */
+searchEl.addEventListener("input", () => {
+  const q = searchEl.value.toLowerCase().trim();
+  grid.querySelectorAll(".card").forEach(c => {
+    c.style.display = c.dataset.title.includes(q) ? "" : "none";
+  });
+});
+
+/* ---------------- Ağ durumu ---------------- */
+function updateNet() {
+  const on = navigator.onLine;
+  $("#netDot").className = "dot " + (on ? "online" : "offline");
+  $("#netText").textContent = on ? "Çevrimiçi" : "Çevrimdışı";
+}
+window.addEventListener("online", updateNet);
+window.addEventListener("offline", updateNet);
+updateNet();
+
+/* ---------------- Başlat ---------------- */
+SERVICES.forEach(s => grid.appendChild(buildCard(s)));
+renderHistory();
+</script>
+</body>
+</html>
