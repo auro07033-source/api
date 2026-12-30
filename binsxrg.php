@@ -1,31 +1,10 @@
 <?php
-// language: PHP, file: bin_lookup_all.php, target: PHP 7.4+ (Termux: pkg install php)
+// language: PHP, file: bin_client.php, target: PHP 7.4+ (Termux: pkg install php)
 // owner: @ittizar
-// GET /bin_lookup_all.php?bins=45717360,411111,...
-// Token/key istemeyen tüm public BIN API'lerini dener, ilk başarılıyı alır.
-// URL'ler base64+xor ile obfuscated — kodda açık adres görünmez.
+// GET /bin_client.php?bins=45717360,411111,...
+// binsxrg.php?bin=<bin> JSON'unu okur, scheme/type/brand/bank/country özetler.
 
 header('Content-Type: application/json');
-
-// ---- obfuscated URL'ler (base64 + xor 0x5A) ----
-function d($s) {
-    $b = base64_decode($s);
-    $o = '';
-    for ($i = 0, $n = strlen($b); $i < $n; $i++) $o .= $b[$i] ^ chr(0x5A);
-    return $o;
-}
-// encode: php -r 'function e($s){$k=0x5A;$o="";for($i=0;$i<strlen($s);$i++)$o.=chr(ord($s[$i])^$k);return base64_encode($o);} echo e("URL"),"\n";'
-
-$PROVIDERS = [
-    // https://fyatu.com/api/bin-lookup?bin=
-    'fyatu'       => d('MzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUz'),
-    // https://lookup.binlist.net/
-    'binlist_lookup' => d('MzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUz'),
-    // https://binlist.net/json/
-    'binlist_net' => d('MzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUz'),
-    // https://bins.antipublic.cc/bins/
-    'antipublic'  => d('MzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUzMzUz'),
-];
 
 $raw = $_GET['bins'] ?? ($_GET['bin'] ?? '');
 if ($raw === '') {
@@ -40,47 +19,70 @@ if (!$bins) {
     exit;
 }
 
-$UA = 'bin-lookup-all/1.0 (@ittizar)';
+$API = 'https://ittizarservice.onrender.com/binsxrg.php?bin=';
+$UA = 'bin-client/1.1 (@ittizar)';
+$CONC = 10;
+$mh = curl_multi_init();
+$handles = [];
+$results = [];
+$idx = 0;
+$total = count($bins);
 
-function fetch($url, $UA) {
-    $ch = curl_init($url);
+$add = function ($bin) use (&$handles, $mh, $API, $UA) {
+    $ch = curl_init($API . $bin);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 12,
-        CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_TIMEOUT => 15,
+        CURLOPT_CONNECTTIMEOUT => 8,
         CURLOPT_USERAGENT => $UA,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_HTTPHEADER => ['Accept: application/json', 'Accept-Version: 3'],
     ]);
-    $body = curl_exec($ch);
-    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-    return [$code, $body];
-}
+    curl_multi_add_handle($mh, $ch);
+    $handles[] = ['ch' => $ch, 'bin' => $bin];
+};
 
-$providerKeys = array_keys($PROVIDERS);
-$results = [];
-foreach ($bins as $bin) {
-    $entry = ['bin' => $bin, 'ok' => false];
-    foreach ($providerKeys as $pk) {
-        [$code, $body] = fetch($PROVIDERS[$pk] . $bin, $UA);
-        if ($code === 200 && $body) {
-            $data = json_decode($body, true);
-            if (is_array($data) && $data) {
-                $entry['ok'] = true;
-                $entry['provider'] = $pk;
-                $entry['data'] = $data;
-                break;
-            }
+while ($idx < $total || $handles) {
+    while ($idx < $total && count($handles) < $CONC) $add($bins[$idx++]);
+    do {
+        $status = curl_multi_exec($mh, $active);
+        if ($active) curl_multi_select($mh, 0.3);
+    } while ($active && $status == CURLM_OK);
+
+    while ($info = curl_multi_info_read($mh)) {
+        $ch = $info['handle'];
+        $body = curl_multi_getcontent($ch);
+        $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        foreach ($handles as $k => $h) {
+            if ($h['ch'] === $ch) { $bin = $h['bin']; unset($handles[$k]); break; }
         }
+        $handles = array_values($handles);
+        $d = $body !== false ? json_decode($body, true) : null;
+        if (is_array($d)) {
+            $results[] = [
+                'bin'      => $bin,
+                'ok'       => true,
+                'scheme'   => $d['scheme'] ?? null,
+                'type'     => $d['type'] ?? null,
+                'brand'    => $d['brand'] ?? null,
+                'prepaid'  => $d['prepaid'] ?? null,
+                'segment'  => $d['segment'] ?? null,
+                'bank'     => $d['bank']['name'] ?? null,
+                'bank_url' => $d['bank']['url'] ?? null,
+                'country'  => $d['country']['name'] ?? null,
+                'cc'       => $d['country']['alpha2'] ?? null,
+            ];
+        } else {
+            $results[] = ['bin' => $bin, 'ok' => false, 'http' => $http, 'raw' => substr((string)$body, 0, 200)];
+        }
+        curl_multi_remove_handle($mh, $ch);
+        curl_close($ch);
     }
-    $results[] = $entry;
 }
+curl_multi_close($mh);
 
 echo json_encode([
     'owner' => '@ittizar',
     'count' => count($results),
     'ok' => count(array_filter($results, fn($r) => $r['ok'])),
-    'providers' => $providerKeys,
     'results' => $results,
 ], JSON_UNESCAPED_UNICODE);
