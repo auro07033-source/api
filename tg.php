@@ -1,10 +1,12 @@
 <?php
-// language: PHP, file: tg_api.php, target: PHP 7.4+ (Termux: pkg install php)
-// GET /tg_api.php?username=ittizar
+// language: PHP, file: tg.php, target: PHP 7.4+ (Render / Termux)
+// GET /tg.php?username=ittizar
 // t.me/<username> HTML'ini çeker, JSON döner. Key/token gerekmez.
-
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 
 $raw = $_GET['username'] ?? $_GET['u'] ?? '';
 if ($raw === '') {
@@ -60,7 +62,6 @@ function sel_text($html, $class) {
 
 $title = meta($body, 'og:title');
 $desc = meta($body, 'og:description');
-$image = meta($body, 'og:image');
 $extra = sel_text($body, 'tgme_page_extra');
 $page_title = sel_text($body, 'tgme_page_title');
 $page_desc = sel_text($body, 'tgme_page_description');
@@ -98,4 +99,4 @@ echo json_encode([
     'members' => $members,
     'verified' => $verified,
     'photo' => $photo,
-], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+], JSON_UNESCAPED_UNICODE);

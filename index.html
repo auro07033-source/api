@@ -30,9 +30,6 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* ============================================================
-   GÜNDÜZ MODU — açık krem/şampanya zemin, altın vurgular
-   ============================================================ */
 html[data-theme="day"] {
   --bg-void:    #f6f1e4;
   --bg-deep:    #efe8d6;
@@ -283,7 +280,6 @@ html[data-theme="day"] .hud-input:focus {
 }
 .hud-chip .dot.dead { background: var(--err); box-shadow: 0 0 8px var(--err); }
 
-/* Tema butonu */
 .theme-btn {
   width: 38px;
   height: 38px;
@@ -780,16 +776,10 @@ footer a:hover { color: var(--gold-hi); text-shadow: 0 0 12px var(--gold); }
 <div class="toast-wrap" id="toasts"></div>
 
 <script>
-/* ============================================================
-   AYARLAR — sadece Discord / Interpol / IBAN proxy'li
-   ============================================================ */
 const CONFIG_URL = "api.json";
 const PROXY_URL  = "proxy.php?url=";
 const PROXY_IDS  = new Set(["discord", "interpol", "iban"]);
 
-/* ============================================================
-   TEMA — gece / gündüz
-   ============================================================ */
 const Theme = {
   key: "aurum_theme",
   init() {
@@ -810,9 +800,6 @@ const Theme = {
 };
 document.getElementById("themeBtn").addEventListener("click", () => Theme.toggle());
 
-/* ============================================================
-   ALTIN TOZU
-   ============================================================ */
 (function goldDust() {
   const canvas = document.getElementById("gold-dust");
   const ctx = canvas.getContext("2d");
@@ -884,9 +871,6 @@ document.getElementById("themeBtn").addEventListener("click", () => Theme.toggle
   resize(); init(); step();
 })();
 
-/* ============================================================
-   APP STATE
-   ============================================================ */
 const App = {
   base: "https://ittizarservice.onrender.com",
   fx: "https://forexservisi.onrender.com",
@@ -895,9 +879,6 @@ const App = {
   retries: 1,
 };
 
-/* ============================================================
-   RENDERERS
-   ============================================================ */
 const RENDERERS = {
   deprem: d => {
     if (!d.depremler?.length) return UI.empty("kayıt yok");
@@ -993,12 +974,42 @@ const RENDERERS = {
               <pre style="margin-top:8px">${UI.esc(ham.slice(0, 600))}</pre>`;
     }
     return UI.empty(x.ok !== false ? "IBAN geçerli" : "IBAN çözümlenemedi");
+  },
+  bin: d => {
+    const bank = (d.bank && d.bank.name) ? d.bank.name : (d.bank || "-");
+    const bankUrl = (d.bank && d.bank.url) ? d.bank.url : "";
+    const country = (d.country && d.country.name) ? d.country.name : (d.country || "-");
+    const cc = (d.country && d.country.alpha2) ? d.country.alpha2 : "";
+    if (!d || (!d.scheme && !d.bank && !d.country)) return UI.json(d);
+    return UI.kv([
+      ["scheme", UI.esc(d.scheme || "-")],
+      ["type", UI.esc(d.type || "-")],
+      ["brand", UI.esc(d.brand || "-")],
+      ["prepaid", String(d.prepaid)],
+      ["segment", UI.esc(d.segment || "-")],
+      ["bank", UI.esc(bank) + (bankUrl ? ` <a href="https://${UI.esc(bankUrl)}" target="_blank">(${UI.esc(bankUrl)})</a>` : "")],
+      ["country", UI.esc(country) + (cc ? ` (${UI.esc(cc)})` : "")]
+    ]);
+  },
+  tg: d => {
+    if (!d.ok) return UI.empty("bulunamadı: " + UI.esc(d.error || "?"));
+    const photo = d.photo ? `<img src="${UI.esc(d.photo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid rgba(230,193,90,.4);vertical-align:middle">` : "";
+    const kind = d.kind || "user";
+    const countLine = kind === "channel" && d.subscribers != null ? ["subscribers", String(d.subscribers)]
+                    : kind === "group" && d.members != null ? ["members", String(d.members)] : null;
+    const rows = [
+      ["display", `${photo} ${UI.esc(d.display_name || "-")}`],
+      ["username", `@${UI.esc(d.username || "")} · ${UI.esc(kind)}`],
+      ["bio", UI.esc(d.bio || "-")],
+      ["extra", UI.esc(d.extra || "-")]
+    ];
+    if (countLine) rows.push(countLine);
+    rows.push(["verified", d.verified ? "✔ evet" : "—"]);
+    rows.push(["url", `<a href="${UI.esc(d.url || "#")}" target="_blank">${UI.esc(d.url || "-")}</a>`]);
+    return UI.kv(rows);
   }
 };
 
-/* ============================================================
-   UI YARDIMCILARI
-   ============================================================ */
 const UI = {
   esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); },
   empty(msg) { return `<div class="empty">${UI.esc(msg)}</div>`; },
@@ -1006,9 +1017,6 @@ const UI = {
   kv(pairs) { return `<div class="kv">` + pairs.map(([k,v]) => `<div class="k">${UI.esc(k)}</div><div>${v}</div>`).join("") + `</div>`; }
 };
 
-/* ============================================================
-   TOAST
-   ============================================================ */
 const Toast = {
   show(msg, type="") {
     const wrap = document.getElementById("toasts");
@@ -1024,9 +1032,6 @@ const Toast = {
   }
 };
 
-/* ============================================================
-   FETCH — timeout + retry + proxy unwrap
-   ============================================================ */
 async function fetchJSON(url) {
   let lastErr;
   for (let attempt = 0; attempt <= App.retries; attempt++) {
@@ -1057,9 +1062,6 @@ async function fetchJSON(url) {
   throw lastErr;
 }
 
-/* ============================================================
-   GEÇMİŞ
-   ============================================================ */
 const History = {
   load() { try { return JSON.parse(localStorage.getItem(App.historyKey) || "[]"); } catch { return []; } },
   push(item) {
@@ -1085,9 +1087,6 @@ const History = {
   }
 };
 
-/* ============================================================
-   KART OLUŞTURMA
-   ============================================================ */
 function buildCard(svc, bases) {
   const card = document.createElement("article");
   card.className = "card";
@@ -1189,9 +1188,6 @@ function buildCard(svc, bases) {
   return card;
 }
 
-/* ============================================================
-   ARAMA
-   ============================================================ */
 document.getElementById("search").addEventListener("input", e => {
   const q = e.target.value.toLowerCase().trim();
   document.querySelectorAll(".card").forEach(c => {
@@ -1199,9 +1195,6 @@ document.getElementById("search").addEventListener("input", e => {
   });
 });
 
-/* ============================================================
-   AĞ DURUMU
-   ============================================================ */
 function updateNet() {
   const on = navigator.onLine;
   document.getElementById("netDot").className = "dot" + (on ? "" : " dead");
@@ -1211,18 +1204,12 @@ function updateNet() {
 window.addEventListener("online", () => { updateNet(); Toast.show("bağlantı geri geldi", "ok"); });
 window.addEventListener("offline", updateNet);
 
-/* ============================================================
-   SAAT
-   ============================================================ */
 function tick() {
   document.getElementById("clock").textContent =
     new Date().toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
 }
 setInterval(tick, 1000);
 
-/* ============================================================
-   BOOT
-   ============================================================ */
 (async function boot() {
   Theme.init();
   History.render();

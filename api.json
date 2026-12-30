@@ -91,6 +91,30 @@
       "fields": [
         { "name": "iban", "label": "iban", "placeholder": "TR33...", "default": "TR330006100519786457841326" }
       ]
+    },
+    {
+      "id": "bin",
+      "title": "BIN Lookup",
+      "icon": "💳",
+      "badge": "KART VERİSİ",
+      "badgeType": "warn",
+      "desc": "banka / kart tipi / ülke",
+      "path": "ittizar:/bin.php",
+      "fields": [
+        { "name": "bin", "label": "BIN (6-8 hane)", "placeholder": "45717360", "default": "45717360" }
+      ]
+    },
+    {
+      "id": "tg",
+      "title": "Telegram Info",
+      "icon": "✈️",
+      "badge": "PROFİL",
+      "badgeType": "warn",
+      "desc": "profil / kanal bilgisi",
+      "path": "ittizar:/tg.php",
+      "fields": [
+        { "name": "username", "label": "username", "placeholder": "ittizar", "default": "ittizar" }
+      ]
     }
   ]
 }
