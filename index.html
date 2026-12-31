@@ -937,6 +937,7 @@ const RENDERERS = {
       ["detay",    `<a href="${UI.esc(x.detay||"#")}" target="_blank">interpol kaydı →</a>`]
     ])).join(`<hr style="border-color:rgba(230,193,90,0.15);margin:10px 0">`);
   },
+  deepseek: d => { ... },
   iban: d => {
     const root = d.data || d || {};
     const x = (root && typeof root === "object") ? root : {};

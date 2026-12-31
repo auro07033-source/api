@@ -93,6 +93,18 @@
       ]
     },
     {
+  "id": "deepseek",
+  "title": "DeepSeek AI",
+  "icon": "🧠",
+  "badge": "FREE",
+  "badgeType": "",
+  "desc": " deepseek-v4.1-flash",
+  "path": "ittizar:/deepseek.php",
+  "fields": [
+    { "name": "q", "label": "mesaj", "placeholder": "selam", "default": "selam" }
+  ]
+},
+    {
       "id": "bin",
       "title": "BIN Lookup",
       "icon": "💳",
