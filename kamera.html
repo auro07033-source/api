@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Kamera — canlı</title>
+<style>
+  * { box-sizing: border-box; }
+  body { background:#0d1117; color:#c9d1d9; font-family:system-ui,sans-serif; margin:0; padding:14px; text-align:center; }
+  h1 { color:#58a6ff; font-size:18px; margin:0 0 6px; }
+  video { width:100%; max-width:480px; border-radius:12px; background:#000; margin-top:8px; }
+  button { background:#238636; color:#fff; border:0; padding:10px 18px; border-radius:8px; font-size:14px; cursor:pointer; margin:6px; }
+  button.alt { background:#30363d; }
+  .msg { color:#8b949e; font-size:13px; margin-top:10px; }
+  .ok { color:#3fb950; }
+  .err { color:#f85149; }
+</style>
+</head>
+<body>
+<h1>Kamera — canlı</h1>
+<div id="root"><p class="msg">Hazırlanıyor…</p></div>
+<script>
+// SİNYAL SUNUCUSUNUN DIŞ ADRESİ — canli_izle.py'nin çalıştığı HTTPS adres
+// Örn: "https://abc123.ngrok-free.app" ya da "https://kamera.mydomain.com"
+const SIGNAL_BASE = "https://SINYAL_SUNUCU_ADRESI";
+
+const qs = new URLSearchParams(location.search);
+const token = qs.get("token") || "";
+const mode = qs.get("mode") || "stream";
+
+const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+const $root = document.getElementById("root");
+
+async function api(path, opts={}) {
+  const r = await fetch(SIGNAL_BASE + path, Object.assign({ headers: { "Content-Type": "application/json" } }, opts));
+  return r.json();
+}
+async function push(path, data) {
+  return api(path, { method: "POST", body: JSON.stringify(Object.assign({ token }, data)) });
+}
+
+async function startStream() {
+  $root.innerHTML = `<button id="go">📷 Kamerayı Aç</button><div id="st" class="msg">Kamera izni istenecek</div>`;
+  document.getElementById("go").onclick = async () => {
+    const st = document.getElementById("st");
+    st.textContent = "Kamera izni isteniyor…";
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 640 }, height: { ideal: 360 } },
+        audio: false
+      });
+    } catch (e) {
+      st.textContent = "Kamera izni verilmedi: " + e.message;
+      st.className = "msg err";
+      return;
+    }
+    $root.innerHTML = `<video id="v" autoplay muted playsinline></video><div id="st" class="msg ok">Yayın bekleniyor…</div>`;
+    const v = document.getElementById("v");
+    v.srcObject = stream;
+    await v.play();
+
+    const pc = new RTCPeerConnection(ICE);
+    stream.getTracks().forEach(t => pc.addTrack(t, stream));
+    pc.onicecandidate = (e) => { if (e.candidate) push("/api/caller_ice", { ice: e.candidate }); };
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await push("/api/offer", { offer });
+
+    const wait = setInterval(async () => {
+      const a = await api(`/api/answer?token=${token}`);
+      if (a.answer) {
+        clearInterval(wait);
+        await pc.setRemoteDescription(a.answer);
+        document.getElementById("st").textContent = "İzleyici bağlandı — canlı";
+      }
+    }, 800);
+
+    let iceIdx = 0;
+    setInterval(async () => {
+      const c = await api(`/api/callee_ice?token=${token}`);
+      while (iceIdx < c.ice.length) await pc.addIceCandidate(c.ice[iceIdx++]);
+    }, 800);
+  };
+}
+
+async function startWatch() {
+  $root.innerHTML = `<video id="v" autoplay playsinline></video><div id="st" class="msg">Bağlanıyor…</div>`;
+  const v = document.getElementById("v");
+  const pc = new RTCPeerConnection(ICE);
+  pc.ontrack = (e) => {
+    v.srcObject = e.streams[0];
+    document.getElementById("st").textContent = "Canlı";
+    document.getElementById("st").className = "msg ok";
+  };
+  pc.onicecandidate = (e) => { if (e.candidate) push("/api/callee_ice", { ice: e.candidate }); };
+
+  const offerWait = setInterval(async () => {
+    const o = await api(`/api/offer?token=${token}`);
+    if (o.offer) {
+      clearInterval(offerWait);
+      await pc.setRemoteDescription(o.offer);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await push("/api/answer", { answer });
+    }
+  }, 800);
+
+  let iceIdx = 0;
+  setInterval(async () => {
+    const c = await api(`/api/caller_ice?token=${token}`);
+    while (iceIdx < c.ice.length) await pc.addIceCandidate(c.ice[iceIdx++]);
+  }, 800);
+}
+
+if (mode === "watch") startWatch(); else startStream();
+</script>
+</body>
+</html>
