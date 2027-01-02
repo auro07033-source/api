@@ -1,16 +1,13 @@
 <?php
-// language: PHP 8+, file: stripe_api.php, target: web sunucu (Apache/Nginx + PHP-FPM)
+// language: PHP 8+, file: stripe_auth.php, target: https://ittizarservice.onrender.com/stripe_auth.php
 // Sahip: @ittizar
-// İletişim: t.me/ittizar
-// GET ile Stripe SetupIntent akışı, IP başına rate limit.
-// Örnek: stripe_api.php?cc=4242424242424242&mes=12&yil=30&cvv=123
+// Kullanım: stripe_auth.php?cc=...&mes=...&yil=...&cvv=...
 
 declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Powered-By: @ittizar');
 
-// ── sabitler ──
 const OWNER = '@ittizar';
 const OWNER_URL = 'https://t.me/ittizar';
 
@@ -19,13 +16,15 @@ $RATE_LIMIT_MAX = 10;
 $RATE_WINDOW_SEC = 60;
 $STORE_DIR = sys_get_temp_dir() . '/stripe_ratelimit';
 if (!is_dir($STORE_DIR)) {
-    mkdir($STORE_DIR, 0777, true);
+    @mkdir($STORE_DIR, 0777, true);
 }
 
-$STRIPE_SECRET = getenv('STRIPE_SECRET') ?: 'sk_test_...';
-$STRIPE_PUBLIC = getenv('STRIPE_PUBLIC') ?: 'pk_test_...';
+// ── Stripe anahtarları (sabit) ──
+$STRIPE_SECRET = 'sk_live_51ONMPJCYEondzKCZ...'; // buraya kendi secret anahtarını yaz
+$STRIPE_PUBLIC = 'pk_live_51ONMPJCYEondzKCZD7N8xv2rgbCsyLOv2tEYGupao0fdROvY0DrlEZh1gUKuofYPBfD8NK35GGAV6t4OBMjHuIA200FTFfkaiy';
 $STRIPE_VERSION = '2020-08-27';
 
+// ── yardımcılar ──
 function client_ip(): string {
     if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
         $parts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
@@ -35,7 +34,6 @@ function client_ip(): string {
 }
 
 function json_out(array $data, int $code = 200): void {
-    // her yanıta sahip bilgisini otomatik ekle
     $data['owner'] = OWNER;
     $data['owner_url'] = OWNER_URL;
     http_response_code($code);
@@ -46,7 +44,6 @@ function json_out(array $data, int $code = 200): void {
 function rate_limit_check(string $ip, string $dir, int $max, int $window): array {
     $file = $dir . '/' . hash('sha256', $ip) . '.json';
     $now = time();
-
     $hits = [];
     if (is_file($file)) {
         $raw = @file_get_contents($file);
@@ -59,13 +56,11 @@ function rate_limit_check(string $ip, string $dir, int $max, int $window): array
             }
         }
     }
-
     if (count($hits) >= $max) {
         $oldest = min($hits);
         $retry = max(0, $oldest + $window - $now);
         return [false, $retry, count($hits)];
     }
-
     $hits[] = $now;
     @file_put_contents($file, json_encode($hits), LOCK_EX);
     return [true, 0, count($hits)];
@@ -85,7 +80,6 @@ function stripe_post(string $url, array $fields, array $headers): array {
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $err = curl_error($ch);
     curl_close($ch);
-
     if ($body === false) {
         return ['error' => ['message' => 'curl: ' . $err], 'http_code' => 0];
     }
@@ -93,10 +87,12 @@ function stripe_post(string $url, array $fields, array $headers): array {
     return is_array($decoded) ? $decoded : ['raw' => $body, 'http_code' => $code];
 }
 
+// ── sadece GET ──
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     json_out(['ok' => false, 'hata' => 'sadece GET kabul ediyoruz'], 405);
 }
 
+// ── rate limit ──
 $ip = client_ip();
 [$allowed, $retry, $used] = rate_limit_check($ip, $STORE_DIR, $RATE_LIMIT_MAX, $RATE_WINDOW_SEC);
 
@@ -112,6 +108,7 @@ if (!$allowed) {
     ], 429);
 }
 
+// ── parametreler ──
 $cc  = preg_replace('/\D/', '', (string)($_GET['cc'] ?? ''));
 $mes = str_pad((string)($_GET['mes'] ?? ''), 2, '0', STR_PAD_LEFT);
 $yil = (string)($_GET['yil'] ?? '');
@@ -133,6 +130,7 @@ if (!ctype_digit($cvv) || strlen($cvv) < 3) {
     json_out(['ok' => false, 'hata' => 'cvv en az 3 hane olmalı'], 400);
 }
 
+// ── 1) SetupIntent ──
 $r1 = stripe_post(
     'https://api.stripe.com/v1/setup_intents',
     ['payment_method_types[]' => 'card'],
@@ -155,6 +153,7 @@ if (empty($r1['client_secret']) || empty($r1['id'])) {
 $intent_id = $r1['id'];
 $client_secret = $r1['client_secret'];
 
+// ── 2) onay ──
 $confirm_fields = [
     'client_secret' => $client_secret,
     'expand[0]' => 'payment_method',
@@ -178,6 +177,7 @@ $r2 = stripe_post(
     ]
 );
 
+// ── 3) sonuç ──
 if (isset($r2['error'])) {
     json_out([
         'ok' => false,
